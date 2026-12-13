@@ -251,7 +251,9 @@ export default {
     "compareMetricPrice": "池子均价",
     "compareShared": "共同包含（{{count}}）",
     "compareUnique": "仅此方案独有（{{count}}）",
-    "plannerDisclaimer": "提示：同池数量与目标占比仅基于离线图鉴出没条件交集统计，不含游戏内隐藏刷新权重或鱼影概率，仅供参考。"
+    "plannerDisclaimer": "提示：同池数量与目标占比仅基于离线图鉴出没条件交集统计，不含游戏内隐藏刷新权重或鱼影概率，仅供参考。",
+    backTo: '返回 {{label}}',
+    neighborSearchPlaceholder: '搜索友邻姓名、昵称、特长或拼音',
   },
   silentUpdate: {
       "attention": "更新检查需要处理，请查看下方原因。",
@@ -427,7 +429,8 @@ export default {
         "oldest": "当前页：最早发布",
         "name": "当前页：物品名称",
         "likes": "当前页：点赞最多"
-    }
+    },
+    retrySync: '重试同步',
 },
   // 通用
   common: {
@@ -453,6 +456,7 @@ export default {
     retry: '重试',
     done: '完成',
     more: '更多',
+    backToTaskList: '返回任务列表',
   },
 
   // 标题栏
@@ -627,6 +631,7 @@ export default {
     fishingOverlayOpacityHint: '调节悬浮窗底色不透明度（45%–95%，默认 84%）；单击抬头可展开/收起，按住抬头可自由拖动',
     autoClearLogsOnLaunch: '启动时清空前端日志',
     autoClearLogsOnLaunchHint: '每次启动时清空日志面板，日志文件保留',
+    allChangesAutoSaved: '所有修改自动保存',
   },
 
   // 特殊任务
@@ -973,6 +978,12 @@ export default {
     savedDeviceNotFound: '未找到上次的设备，请检查连接或重新选择',
     savedWindowNotFound: '未找到上次的窗口，请检查连接或重新选择',
     connectedLog: '已连接控制器 [{{name}}]',
+    selectGameWindow: '选择游戏窗口',
+    noGameWindowFound: '未找到游戏窗口',
+    rescan: '重新扫描',
+    noMatchingWindow: '未检测到匹配的游戏窗口，请检查游戏是否已启动并进入主窗口。',
+    noMatchingWindowHint: '若仅停留在启动器或位于其他虚拟桌面，请切回游戏主画面后点击「重新扫描」，双屏建议设为无边框窗口并以管理员身份运行。',
+    gotoGeneralSettings: '前往设置 › 通用',
   },
 
   // 资源
@@ -1055,6 +1066,7 @@ export default {
       hotkeyStopPending: '停止请求已发送，但任务仍在等待当前操作退出。',
       hotkeyStopFailed: '未能通过快捷键停止任务',
     },
+    resizeHint: '拖拽调整日志高度，双击复位',
   },
 
   // 添加任务面板
@@ -1566,6 +1578,7 @@ export default {
     hint: '重启后将自动恢复当前配置。',
     restart: '以管理员身份重启',
     restarting: '正在重启...',
+    pageDescription: '所选控制器需管理员权限以截图及发送键鼠输入',
   },
 
   // 加载屏幕
@@ -1926,6 +1939,7 @@ export default {
       '{{duplicates}}。四个移动方向需要不同的键，请在「设置 → 任务设置 → 游戏键位」中修改，并和游戏内保持一致。',
     launcherMissingTitle: '找不到填写的官方启动器',
     launcherMissingDetail: '「{{path}}」不存在。可以重新选择 launcher.exe，或清空让软件自动查找。',
+    pageDescription: '点击「开始运行」前检测到以下配置或环境待确认项',
   },
 
   // 游戏键位录入
@@ -2605,5 +2619,8 @@ export default {
     completedProgress: '已完成 {{completed}}/{{total}}',
     resizeQueueHint: '拖拽调整队列宽度，双击复位',
     importNew: '导入配置新建',
+  },
+  app: {
+    defaultSubtitle: 'MaaFramework 下一代通用 GUI',
   },
 };

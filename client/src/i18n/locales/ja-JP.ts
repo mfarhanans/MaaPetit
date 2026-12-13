@@ -251,7 +251,9 @@ export default {
     "compareMetricPrice": "平均価格",
     "compareShared": "すべてに共通（{{count}}）",
     "compareUnique": "このプラン固有（{{count}}）",
-    "plannerDisclaimer": "注：プール数と目標比率はオフライン図鑑の出現条件の重なりに基づく参考値であり、ゲーム内の隠し出現確率は含みません。"
+    "plannerDisclaimer": "注：プール数と目標比率はオフライン図鑑の出現条件の重なりに基づく参考値であり、ゲーム内の隠し出現確率は含みません。",
+    backTo: '{{label}} に戻る',
+    neighborSearchPlaceholder: 'ご近所さんの名前・ニックネーム・特技・ピンインで検索',
   },
   silentUpdate: {
       "attention": "更新確認が必要です。下記の理由をご確認ください。",
@@ -427,7 +429,8 @@ export default {
         "oldest": "現在のページ：古い順",
         "name": "現在のページ：名前順",
         "likes": "現在のページ：いいね順"
-    }
+    },
+    retrySync: '同期を再試行',
 },
   // 共通
   common: {
@@ -453,6 +456,7 @@ export default {
     retry: '再試行',
     done: '完了',
     more: 'その他',
+    backToTaskList: 'タスク一覧に戻る',
   },
 
   // タイトルバー
@@ -630,6 +634,7 @@ export default {
     fishingOverlayOpacityHint: '背景の不透明度を調整（45%–95%、既定 84%）。ヘッダークリックで展開/折りたたみ、ドラッグで移動できます。',
     autoClearLogsOnLaunch: '起動時にログ表示をクリア',
     autoClearLogsOnLaunchHint: '起動時にログパネルをクリアし、ログファイルは保持します',
+    allChangesAutoSaved: 'すべての変更は自動保存されます',
   },
 
   // 特殊タスク
@@ -992,6 +997,12 @@ export default {
     savedWindowNotFound:
       '前回のウィンドウが見つかりません。接続を確認するか、別のウィンドウを選択してください',
     connectedLog: 'コントローラーに接続しました [{{name}}]',
+    selectGameWindow: 'ゲームウィンドウを選択',
+    noGameWindowFound: 'ゲームウィンドウが見つかりません',
+    rescan: '再スキャン',
+    noMatchingWindow: '一致するゲームウィンドウが見つかりません。ゲームが起動してメインウィンドウに入っているか確認してください。',
+    noMatchingWindowHint: 'ランチャーのままの場合や別の仮想デスクトップにある場合は、ゲームのメイン画面に戻って「再スキャン」をクリックしてください。デュアルモニターではボーダーレスウィンドウにして管理者として実行することをおすすめします。',
+    gotoGeneralSettings: '設定 › 一般 を開く',
   },
 
   // リソース
@@ -1077,6 +1088,7 @@ export default {
       hotkeyStopFailed: 'ショートカットキーでタスクを停止できませんでした',
       screencapFallback: '{{method}} フォールバックキャプチャ',
     },
+    resizeHint: 'ドラッグでログの高さを調整、ダブルクリックでリセット',
   },
 
   // タスク追加パネル
@@ -1597,6 +1609,7 @@ export default {
     hint: '再起動後、現在の設定は自動的に復元されます。',
     restart: '管理者として再起動',
     restarting: '再起動中...',
+    pageDescription: '選択したコントローラーでスクリーンショットの取得とキーボード・マウス入力の送信を行うには、管理者権限が必要です',
   },
 
   // ローディング画面
@@ -1966,6 +1979,7 @@ export default {
     duplicateMoveKeysDetail: '{{duplicates}}。4 方向の移動にはそれぞれ異なるキーが必要です。「設定 → タスク設定 → ゲームキー設定」でゲーム内と一致するように変更してください。',
     launcherMissingTitle: '指定された公式ランチャーが見つかりません',
     launcherMissingDetail: '「{{path}}」が存在しません。launcher.exe を再選択するか、空欄にして自動検出させてください。',
+    pageDescription: '「実行開始」をクリックする前に、次の設定または環境の項目を確認してください',
   },
 
   // ゲームキー入力
@@ -2633,5 +2647,8 @@ export default {
     completedProgress: '完了 {{completed}}/{{total}}',
     resizeQueueHint: 'ドラッグでキューの幅を調整、ダブルクリックでリセット',
     importNew: '設定をインポートして作成',
+  },
+  app: {
+    defaultSubtitle: 'MaaFramework 次世代汎用 GUI',
   },
 };

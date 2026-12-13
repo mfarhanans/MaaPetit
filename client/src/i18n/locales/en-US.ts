@@ -251,7 +251,9 @@ export default {
     "compareMetricPrice": "Avg. price",
     "compareShared": "Shared across all ({{count}})",
     "compareUnique": "Unique to this plan ({{count}})",
-    "plannerDisclaimer": "Note: Pool counts and target shares are computed purely from offline handbook spawn conditions and do not reflect hidden in-game spawn weights."
+    "plannerDisclaimer": "Note: Pool counts and target shares are computed purely from offline handbook spawn conditions and do not reflect hidden in-game spawn weights.",
+    backTo: 'Back to {{label}}',
+    neighborSearchPlaceholder: 'Search neighbor name, nickname, talent or pinyin',
   },
   silentUpdate: {
       "attention": "The update check needs attention. See the reason below.",
@@ -427,7 +429,8 @@ export default {
         "oldest": "This page: oldest",
         "name": "This page: item name",
         "likes": "This page: most liked"
-    }
+    },
+    retrySync: 'Retry sync',
 },
   // Common
   common: {
@@ -453,6 +456,7 @@ export default {
     retry: 'Retry',
     done: 'Done',
     more: 'More',
+    backToTaskList: 'Back to task list',
   },
 
   // Title bar
@@ -631,6 +635,7 @@ export default {
     fishingOverlayOpacityHint: 'Adjust overlay opacity (45%–95%, default 84%). Click header to collapse/expand, drag header to move.',
     autoClearLogsOnLaunch: 'Clear Log Panel on Launch',
     autoClearLogsOnLaunchHint: 'Clear displayed logs on launch; keep log files',
+    allChangesAutoSaved: 'All changes are saved automatically',
   },
 
   // Special tasks
@@ -988,6 +993,12 @@ export default {
     savedDeviceNotFound: 'Previous device not found, please check connection or select another',
     savedWindowNotFound: 'Previous window not found, please check connection or select another',
     connectedLog: 'Connected controller [{{name}}]',
+    selectGameWindow: 'Select a game window',
+    noGameWindowFound: 'No game window found',
+    rescan: 'Rescan',
+    noMatchingWindow: 'No matching game window detected. Check that the game is running and has reached its main window.',
+    noMatchingWindowHint: 'If the game is only at the launcher or on another virtual desktop, switch back to the main game screen and click "Rescan". With two monitors, use borderless windowed mode and run as administrator.',
+    gotoGeneralSettings: 'Go to Settings › General',
   },
 
   // Resource
@@ -1073,6 +1084,7 @@ export default {
         'The stop request was sent, but the task is still waiting for the current operation to exit.',
       hotkeyStopFailed: 'Failed to stop tasks via hotkey',
     },
+    resizeHint: 'Drag to resize the log panel, double-click to reset',
   },
 
   // Add task panel
@@ -1592,6 +1604,7 @@ export default {
     hint: 'Your current configuration will be restored after restart.',
     restart: 'Restart as Administrator',
     restarting: 'Restarting...',
+    pageDescription: 'The selected controller needs administrator rights to capture screenshots and send keyboard and mouse input',
   },
 
   // Loading screen
@@ -1977,6 +1990,7 @@ export default {
     launcherMissingTitle: 'Official Launcher Not Found',
     launcherMissingDetail:
       '"{{path}}" does not exist. Choose launcher.exe again, or clear the field to auto-detect.',
+    pageDescription: 'These settings or environment items need your confirmation before you click "Start"',
   },
 
   // Game Key Recorder
@@ -2672,5 +2686,8 @@ export default {
     completedProgress: 'Completed {{completed}}/{{total}}',
     resizeQueueHint: 'Drag to resize the queue, double-click to reset',
     importNew: 'New from imported config',
+  },
+  app: {
+    defaultSubtitle: 'Next-generation general-purpose GUI for MaaFramework',
   },
 };

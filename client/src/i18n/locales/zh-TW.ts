@@ -251,7 +251,9 @@ export default {
     "compareMetricPrice": "池子均價",
     "compareShared": "共同包含（{{count}}）",
     "compareUnique": "僅此方案獨有（{{count}}）",
-    "plannerDisclaimer": "提示：同池數量與目標占比僅基於離線圖鑑出沒條件交集統計，不含遊戲內隱藏刷新權重或魚影機率，僅供參考。"
+    "plannerDisclaimer": "提示：同池數量與目標占比僅基於離線圖鑑出沒條件交集統計，不含遊戲內隱藏刷新權重或魚影機率，僅供參考。",
+    backTo: '返回 {{label}}',
+    neighborSearchPlaceholder: '搜尋友鄰姓名、暱稱、特長或拼音',
   },
   silentUpdate: {
       "attention": "更新檢查需要處理，請查看下方原因。",
@@ -427,7 +429,8 @@ export default {
         "oldest": "目前頁面：最早發佈",
         "name": "目前頁面：物品名稱",
         "likes": "目前頁面：最多按讚"
-    }
+    },
+    retrySync: '重試同步',
 },
   // 通用
   common: {
@@ -453,6 +456,7 @@ export default {
     retry: '重試',
     done: '完成',
     more: '更多',
+    backToTaskList: '返回任務列表',
   },
 
   // 標題列
@@ -627,6 +631,7 @@ export default {
     fishingOverlayOpacityHint: '調整懸浮窗底色不透明度（45%–95%，預設 84%）；點擊抬頭可展開/收合，按住抬頭可自由拖曳',
     autoClearLogsOnLaunch: '啟動時清空前端日誌',
     autoClearLogsOnLaunchHint: '每次啟動時清空日誌面板，保留日誌檔案',
+    allChangesAutoSaved: '所有修改自動儲存',
   },
 
   // 特殊任務
@@ -974,6 +979,12 @@ export default {
     savedDeviceNotFound: '未找到上次的裝置，請檢查連接或重新選擇',
     savedWindowNotFound: '未找到上次的視窗，請檢查連接或重新選擇',
     connectedLog: '已連接控制器 [{{name}}]',
+    selectGameWindow: '選擇遊戲視窗',
+    noGameWindowFound: '未找到遊戲視窗',
+    rescan: '重新掃描',
+    noMatchingWindow: '未偵測到符合的遊戲視窗，請檢查遊戲是否已啟動並進入主視窗。',
+    noMatchingWindowHint: '若僅停留在啟動器或位於其他虛擬桌面，請切回遊戲主畫面後點擊「重新掃描」，雙螢幕建議設為無邊框視窗並以系統管理員身分執行。',
+    gotoGeneralSettings: '前往設定 › 一般',
   },
 
   // 資源
@@ -1056,6 +1067,7 @@ export default {
       hotkeyStopFailed: '無法透過快捷鍵停止任務',
       screencapFallback: '{{method}} 備用截圖',
     },
+    resizeHint: '拖曳調整日誌高度，雙擊重設',
   },
 
   // 新增任務面板
@@ -1556,6 +1568,7 @@ export default {
     hint: '重啟後將自動恢復目前設定。',
     restart: '以管理員身分重啟',
     restarting: '正在重啟...',
+    pageDescription: '所選控制器需系統管理員權限以截圖及傳送鍵鼠輸入',
   },
 
   // 載入畫面
@@ -1922,6 +1935,7 @@ export default {
     duplicateMoveKeysDetail: '{{duplicates}}。四個移動方向需要不同的按鍵，請在「設定 → 任務設定 → 遊戲鍵位」中修改，並與遊戲內保持一致。',
     launcherMissingTitle: '找不到填寫的官方啟動器',
     launcherMissingDetail: '「{{path}}」不存在。可以重新選擇 launcher.exe，或清空讓軟體自動尋找。',
+    pageDescription: '點擊「開始執行」前偵測到以下設定或環境待確認項目',
   },
 
   // 遊戲按鍵錄製
@@ -2589,5 +2603,8 @@ export default {
     completedProgress: '已完成 {{completed}}/{{total}}',
     resizeQueueHint: '拖曳調整佇列寬度，雙擊重設',
     importNew: '匯入設定新建',
+  },
+  app: {
+    defaultSubtitle: 'MaaFramework 下一代通用 GUI',
   },
 };

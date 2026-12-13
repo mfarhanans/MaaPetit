@@ -251,7 +251,9 @@ export default {
     "compareMetricPrice": "평균 가격",
     "compareShared": "모든 플랜 공통 ({{count}})",
     "compareUnique": "이 플랜 전용 ({{count}})",
-    "plannerDisclaimer": "안내: 풀 수와 목표 비중은 오프라인 도감 출현 조건의 교집합 기준이며 게임 내 숨겨진 출현 가중치는 반영되지 않습니다."
+    "plannerDisclaimer": "안내: 풀 수와 목표 비중은 오프라인 도감 출현 조건의 교집합 기준이며 게임 내 숨겨진 출현 가중치는 반영되지 않습니다.",
+    backTo: '{{label}}(으)로 돌아가기',
+    neighborSearchPlaceholder: '이웃 이름, 별명, 특기 또는 병음으로 검색',
   },
   silentUpdate: {
       "attention": "업데이트 확인이 필요합니다. 아래 이유를 확인하세요.",
@@ -427,7 +429,8 @@ export default {
         "oldest": "현재 페이지: 오래된 순",
         "name": "현재 페이지: 이름순",
         "likes": "현재 페이지: 좋아요순"
-    }
+    },
+    retrySync: '동기화 다시 시도',
 },
   // 공통
   common: {
@@ -453,6 +456,7 @@ export default {
     retry: '다시 시도',
     done: '완료',
     more: '더보기',
+    backToTaskList: '작업 목록으로 돌아가기',
   },
 
   // 타이틀바
@@ -628,6 +632,7 @@ export default {
     fishingOverlayOpacityHint: '오버레이 불투명도를 조절합니다 (45%–95%, 기본 84%). 헤더 클릭으로 접기/펼치기, 드래그로 이동할 수 있습니다.',
     autoClearLogsOnLaunch: '시작 시 로그 표시 지우기',
     autoClearLogsOnLaunchHint: '시작할 때 표시된 로그만 지우고 로그 파일은 보관합니다',
+    allChangesAutoSaved: '모든 변경 사항은 자동으로 저장됩니다',
   },
 
   // 특수 작업
@@ -985,6 +990,12 @@ export default {
     savedWindowNotFound:
       '이전 윈도우를 찾을 수 없습니다. 연결을 확인하거나 다른 윈도우를 선택하세요',
     connectedLog: '컨트롤러에 연결되었습니다 [{{name}}]',
+    selectGameWindow: '게임 창 선택',
+    noGameWindowFound: '게임 창을 찾을 수 없습니다',
+    rescan: '다시 검색',
+    noMatchingWindow: '일치하는 게임 창을 찾지 못했습니다. 게임이 실행되어 메인 창까지 진입했는지 확인하세요.',
+    noMatchingWindowHint: '런처에만 머물러 있거나 다른 가상 데스크톱에 있다면 게임 메인 화면으로 돌아와 \'다시 검색\'을 누르세요. 듀얼 모니터에서는 테두리 없는 창 모드와 관리자 권한 실행을 권장합니다.',
+    gotoGeneralSettings: '설정 › 일반으로 이동',
   },
 
   // 리소스
@@ -1069,6 +1080,7 @@ export default {
       hotkeyStopFailed: '단축키로 작업을 중지하지 못했습니다',
       screencapFallback: '{{method}} 대체 화면 캡처',
     },
+    resizeHint: '드래그하여 로그 높이 조정, 더블클릭하면 초기화',
   },
 
   // 작업 추가 패널
@@ -1584,6 +1596,7 @@ export default {
     hint: '재시작 후 현재 설정이 자동으로 복원됩니다.',
     restart: '관리자 권한으로 재시작',
     restarting: '재시작 중...',
+    pageDescription: '선택한 컨트롤러가 스크린샷을 찍고 키보드·마우스 입력을 보내려면 관리자 권한이 필요합니다',
   },
 
   // 로딩 화면
@@ -1952,6 +1965,7 @@ export default {
     duplicateMoveKeysDetail: '{{duplicates}}. 네 방향 이동 키는 서로 달라야 합니다. \'설정 → 작업 설정 → 게임 단축키\'에서 게임 내 설정과 같도록 수정해 주세요.',
     launcherMissingTitle: '지정한 공식 런처를 찾을 수 없음',
     launcherMissingDetail: '"{{path}}" 경로가 존재하지 않습니다. launcher.exe를 다시 선택하거나 입력란을 비워 자동 탐색하도록 하세요.',
+    pageDescription: '\'실행 시작\'을 누르기 전에 확인이 필요한 설정 또는 환경 항목이 있습니다',
   },
 
   // 게임 키 입력
@@ -2619,5 +2633,8 @@ export default {
     completedProgress: '완료 {{completed}}/{{total}}',
     resizeQueueHint: '드래그하여 대기열 너비 조정, 더블클릭하면 초기화',
     importNew: '설정 가져와서 만들기',
+  },
+  app: {
+    defaultSubtitle: 'MaaFramework 차세대 범용 GUI',
   },
 };
