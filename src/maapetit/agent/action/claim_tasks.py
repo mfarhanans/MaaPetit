@@ -12,6 +12,7 @@ from collections.abc import Sequence
 import ctypes
 from ctypes import wintypes
 import os
+import re
 import time as wall_time
 from typing import Protocol
 
@@ -112,10 +113,33 @@ REDEEM_CONFIRM_ROI = (520, 420, 240, 85)
 REDEEM_CONFIRM_FALLBACK = (639, 458)
 REDEEM_MODAL_CLOSE_PT = (859, 212)
 
-PHONE_APP_KEYWORDS = ("奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地")
-MAIN_HUD_KEYWORDS = ("星湾", "络米足迹", "背包", "街市导览")
-SAFE_CLAIM_KEYWORDS = ("一键领取", "全部领取", "领取全部", "领取奖励", "领奖", "签到", "领取")
-FORBIDDEN_BUTTON_KEYWORDS = ("购买", "充值", "前往", "去完成", "解锁", "兑换", "抽取", "祈愿")
+# Chinese client text plus the English client labels (phone grid labels seen on the English client).
+PHONE_APP_KEYWORDS = (
+    "奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地",
+    "Emporium", "Starsea Call", "Footprints", "Omnidex", "StarDash", "MiniCorner",
+)
+MAIN_HUD_KEYWORDS = ("星湾", "络米足迹", "背包", "街市导览", "Starcove", "Footprints", "Backpack")
+SAFE_CLAIM_KEYWORDS = (
+    "一键领取", "全部领取", "领取全部", "领取奖励", "领奖", "签到", "领取",
+    "Claim All", "Claim Rewards", "Claim", "Check In", "Check-in",
+)
+FORBIDDEN_BUTTON_KEYWORDS = (
+    "购买", "充值", "前往", "去完成", "解锁", "兑换", "抽取", "祈愿",
+    "Buy", "Purchase", "Top Up", "Recharge", "Go to", "Unlock", "Redeem", "Draw", "Wish", "Pull",
+)
+MAIL_HEADER_KEYWORDS = ("飞件箱", "日常飞件", "系统飞件", "Mail", "Inbox")
+MAIL_TAB_KEYWORDS = (
+    ("日常飞件", "Daily", MAIL_DAILY_TAB_FALLBACK),
+    ("系统飞件", "System", MAIL_SYS_TAB_FALLBACK),
+)
+MAIL_CLAIM_ALL_KEYWORDS = ("领取全部", "一键领取", "Claim All", "Collect All")
+MAIL_DELETE_READ_KEYWORDS = ("删除已读", "Delete Read", "Delete read")
+CONFIRM_KEYWORDS = ("确认", "确定", "Confirm", "OK")
+EVENTS_KEYWORDS = ("活动中心", "Event Center")
+EVENTS_SEVEN_TEA_KEYWORDS = ("七日", "七盏茶", "Seven", "7-Day", "Tea")
+EVENTS_VISIT_KEYWORDS = ("成长礼", "签到", "Growth", "Check-in", "Check In", "Sign")
+FOOTPRINTS_KEYWORDS = ("络米足迹", "Footprints")
+ENCYCLOPEDIA_KEYWORDS = ("万象收藏", "Omnidex")
 
 
 def _match_template_center(
@@ -198,6 +222,72 @@ def _is_phone_open(runtime: ClaimOCRRuntime, frame: Frame | None) -> bool:
     if _match_template_center(frame, gear_tpl, PHONE_DOCK_ROI, threshold=0.78) is not None:
         return True
     return runtime.find_text(PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame, exact=True) is not None
+
+
+def pick_safe_claim_hit(hits: Sequence[OCRHitLike]):
+    """First short button-like OCR hit matching a safe claim keyword (zh or en), skipping spend/redirect buttons."""
+    for kw in SAFE_CLAIM_KEYWORDS:
+        kw_cf = kw.casefold()
+        # Short Chinese buttons are at most 6 chars; English labels such as "Claim All" are longer.
+        max_len = max(6, len(kw) + 3) if kw.isascii() else 6
+        for hit in hits:
+            text = hit.text.strip()
+            text_cf = text.casefold()
+            if any(bad.casefold() in text_cf for bad in FORBIDDEN_BUTTON_KEYWORDS):
+                continue
+            if text_cf == kw_cf or (len(text) <= max_len and kw_cf in text_cf):
+                return hit
+    return None
+
+
+def _on_subpage(runtime: ClaimOCRRuntime, frame: Frame | None) -> bool:
+    """Language-independent cue: a full-screen page with the top-right close X (neither Phone nor HUD)."""
+    if frame is None:
+        return False
+    close_tpl = load_resource_bgr("ui/close_x.png")
+    if _match_template_center(frame, close_tpl, CLOSE_X_ROI, threshold=0.75) is None:
+        return False
+    return not _is_phone_open(runtime, frame) and not _is_main_hud(runtime, frame)
+
+
+def _wait_page(
+    runtime: ClaimTaskRuntime,
+    keywords: Sequence[str],
+    roi: tuple[int, int, int, int],
+    *,
+    timeout: float,
+) -> bool:
+    """Wait for a header keyword (any language) or, failing that, for any sub-page with a close X."""
+    deadline = task_time.monotonic() + max(0.1, timeout)
+    while not runtime.stopped:
+        frame = runtime.capture()
+        if runtime.find_text(keywords, roi=roi, frame=frame) is not None:
+            return True
+        if _on_subpage(runtime, frame):
+            _log_ocr_dump(runtime, "页面标题 / page header", roi, frame)
+            return True
+        if task_time.monotonic() >= deadline:
+            return False
+        runtime.sleep(0.45)
+    return False
+
+
+def _log_ocr_dump(
+    runtime: ClaimOCRRuntime,
+    label: str,
+    roi: tuple[int, int, int, int],
+    frame: Frame | None = None,
+) -> None:
+    """Log what OCR reads in a ROI (long digit runs masked) so new-language screens can be calibrated."""
+    ocr = getattr(runtime, "ocr", None)
+    if ocr is None:
+        return
+    try:
+        hits = ocr(roi=roi, frame=frame)
+    except Exception:
+        return
+    texts = [re.sub(r"\d{5,}", "#", h.text.strip()) for h in hits if h.text.strip()]
+    runtime.log(f"[ocr] {label} {roi}: {texts}", detail=True)
 
 
 PHONE_RENDER_GRACE_S = 3.0
@@ -305,18 +395,17 @@ def _finish_phone_subpage(runtime: ClaimTaskRuntime) -> bool:
     return _is_phone_open(runtime, frame) or _is_main_hud(runtime, frame)
 
 
-def _is_card_claimed(frame: Frame | None, cx: int, cy: int) -> bool:
-    """On 树下七日七盏茶, claimed cards turn olive-gold (darker V), while unclaimed cards are bright cream."""
+def _is_card_claimable(frame: Frame | None, cx: int, cy: int, *, big: bool = False) -> bool:
+    """On 树下七日七盏茶, only a ready card carries the red gift badge on its top-right corner.
+
+    Claimed cards turn gold with a check mark and future days stay plain, so the badge is the one cue that
+    separates them. A colour test on the card body is not enough: the bright ready card can pass for claimed.
+    """
     if frame is None or frame.ndim != 3:
         return False
-    fh, fw = frame.shape[:2]
-    patch = frame[max(0, cy - 42) : min(fh, cy - 12), max(0, cx - 35) : min(fw, cx + 35)]
-    if patch.size == 0:
-        return False
-    hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
-    # Claimed card has warm olive-gold background (S >= 65, V <= 200)
-    olive_ratio = float(np.mean((hsv[:, :, 1] >= 65) & (hsv[:, :, 2] <= 205)))
-    return olive_ratio >= 0.45
+    # Badge center relative to the card center (1280x720). The big day-7 card sits higher on its frame.
+    by = cy - (126 if big else 58)
+    return _has_red_dot(frame, (cx + 26, by - 20, 40, 40))
 
 
 def _has_red_dot(frame: Frame | None, roi: tuple[int, int, int, int]) -> bool:
@@ -341,7 +430,7 @@ class ClaimMailAction(CustomAction):
 
         runtime.log("开始执行【领取飞件箱】……")
         frame = runtime.capture()
-        in_mail = runtime.find_text(("飞件箱", "日常飞件", "系统飞件"), roi=(20, 15, 480, 120), frame=frame) is not None
+        in_mail = runtime.find_text(MAIL_HEADER_KEYWORDS, roi=(20, 15, 480, 120), frame=frame) is not None
 
         if not in_mail:
             if not _ensure_phone_open(runtime):
@@ -350,29 +439,30 @@ class ClaimMailAction(CustomAction):
             frame = runtime.capture()
             mail_pt = _match_template_center(frame, mail_tpl, PHONE_DOCK_ROI, threshold=0.74) or PHONE_MAIL_FALLBACK
             runtime.click(mail_pt[0], mail_pt[1], post_delay=0.9)
-            if runtime.wait_for_text(("飞件箱", "日常飞件", "系统飞件"), roi=(20, 15, 480, 120), timeout=4.0) is None:
+            if not _wait_page(runtime, MAIL_HEADER_KEYWORDS, (20, 15, 480, 120), timeout=4.0):
                 runtime.log("未检测到飞件箱界面，已安全返回。")
+                _log_ocr_dump(runtime, "mail header", (20, 15, 480, 120))
                 _finish_phone_subpage(runtime)
                 return False
 
         claimed_tabs: list[str] = []
-        for tab_name, tab_fallback in (("日常飞件", MAIL_DAILY_TAB_FALLBACK), ("系统飞件", MAIL_SYS_TAB_FALLBACK)):
+        for tab_name, tab_name_en, tab_fallback in MAIL_TAB_KEYWORDS:
             if runtime.stopped:
                 return False
-            if runtime.click_text(tab_name, roi=MAIL_TABS_ROI, post_delay=0.6) is None:
+            if runtime.click_text((tab_name, tab_name_en), roi=MAIL_TABS_ROI, post_delay=0.6) is None:
                 runtime.click(tab_fallback[0], tab_fallback[1], post_delay=0.6)
 
             # Click 领取全部
-            if runtime.click_text(("领取全部", "一键领取"), roi=MAIL_CLAIM_ALL_ROI, post_delay=0.8) is None:
+            if runtime.click_text(MAIL_CLAIM_ALL_KEYWORDS, roi=MAIL_CLAIM_ALL_ROI, post_delay=0.8) is None:
                 runtime.click(MAIL_CLAIM_ALL_FALLBACK[0], MAIL_CLAIM_ALL_FALLBACK[1], post_delay=0.8)
-            dismiss_reward_popup(runtime, ("飞件箱", "日常飞件", "系统飞件"), (20, 15, 480, 120))
+            dismiss_reward_popup(runtime, MAIL_HEADER_KEYWORDS, (20, 15, 480, 120))
             claimed_tabs.append(tab_name)
 
             if delete_read:
-                if runtime.click_text("删除已读", roi=MAIL_DELETE_READ_ROI, post_delay=0.6) is None:
+                if runtime.click_text(MAIL_DELETE_READ_KEYWORDS, roi=MAIL_DELETE_READ_ROI, post_delay=0.6) is None:
                     runtime.click(MAIL_DELETE_READ_FALLBACK[0], MAIL_DELETE_READ_FALLBACK[1], post_delay=0.6)
                 # Confirm deletion dialog if present
-                runtime.click_text(("确认", "确定"), roi=(380, 320, 520, 260), post_delay=0.5)
+                runtime.click_text(CONFIRM_KEYWORDS, roi=(380, 320, 520, 260), post_delay=0.5)
 
         _finish_phone_subpage(runtime)
         suffix = "（并清理已读）" if delete_read else ""
@@ -396,39 +486,27 @@ class ClaimEventsAction(CustomAction):
                 break
             frame = runtime.capture()
             hits = runtime.ocr(roi=EVENTS_CONTENT_ROI, frame=frame)
-            target = None
-            for kw in SAFE_CLAIM_KEYWORDS:
-                for hit in hits:
-                    text = hit.text.strip()
-                    if any(bad in text for bad in FORBIDDEN_BUTTON_KEYWORDS):
-                        continue
-                    if text == kw or (len(text) <= 6 and kw in text):
-                        target = hit
-                        break
-                if target is not None:
-                    break
+            target = pick_safe_claim_hit(hits)
             if target is None:
                 break
             runtime.click_box(target.box, post_delay=0.8)
-            dismiss_reward_popup(runtime, ("活动中心",), EVENTS_HEADER_ROI)
+            dismiss_reward_popup(runtime, EVENTS_KEYWORDS, EVENTS_HEADER_ROI)
             claimed += 1
         return claimed
 
     def _handle_seven_tea(self, runtime: Runtime) -> int:
         frame = runtime.capture()
         clicked = 0
-        for cx, cy in SEVEN_TEA_CARDS:
+        last = len(SEVEN_TEA_CARDS) - 1
+        for idx, (cx, cy) in enumerate(SEVEN_TEA_CARDS):
             if runtime.stopped:
                 break
-            if _is_card_claimed(frame, cx, cy):
+            if not _is_card_claimable(frame, cx, cy, big=idx == last):
                 continue
             runtime.click(cx, cy, post_delay=0.75)
-            if dismiss_reward_popup(runtime, ("活动中心",), EVENTS_HEADER_ROI):
+            if dismiss_reward_popup(runtime, EVENTS_KEYWORDS, EVENTS_HEADER_ROI):
                 clicked += 1
-                frame = runtime.capture()
-                break  # Only 1 daily tea check-in is claimable per day.
-            # Stop after trying the first unclaimed card so we don't needlessly poke future locked days.
-            break
+            frame = runtime.capture()
         return clicked
 
     def run(self, context, argv):
@@ -436,23 +514,24 @@ class ClaimEventsAction(CustomAction):
         runtime.log("开始执行【活动中心签到与领奖】……")
 
         frame = runtime.capture()
-        in_events = runtime.find_text("活动中心", roi=EVENTS_HEADER_ROI, frame=frame) is not None
+        in_events = runtime.find_text(EVENTS_KEYWORDS, roi=EVENTS_HEADER_ROI, frame=frame) is not None
         if not in_events:
             opened_via_shortcut = False
             # In foreground on 3D HUD, use F2 directly; in background (or when Phone is already open),
             # relay straight through the Phone screen so chained tasks need 0 focus flashes.
             if not runtime._use_background_input() and _is_main_hud(runtime, frame):
                 runtime.press_key(113, post_delay=1.0)
-                opened_via_shortcut = runtime.wait_for_text("活动中心", roi=EVENTS_HEADER_ROI, timeout=2.5) is not None
+                opened_via_shortcut = _wait_page(runtime, EVENTS_KEYWORDS, EVENTS_HEADER_ROI, timeout=2.5)
             if not opened_via_shortcut:
                 if not _ensure_phone_open(runtime):
                     runtime.log("未能打开手机界面，跳过活动中心。")
                     return False
-                if runtime.click_text("活动中心", roi=PHONE_APPS_ROI, post_delay=1.0) is None:
+                if runtime.click_text(EVENTS_KEYWORDS, roi=PHONE_APPS_ROI, post_delay=1.0) is None:
                     runtime.log("未在手机界面识别到「活动中心」，已安全返回。")
+                    _log_ocr_dump(runtime, "phone apps", PHONE_APPS_ROI)
                     _finish_phone_subpage(runtime)
                     return False
-                if runtime.wait_for_text("活动中心", roi=EVENTS_HEADER_ROI, timeout=4.5) is None:
+                if not _wait_page(runtime, EVENTS_KEYWORDS, EVENTS_HEADER_ROI, timeout=4.5):
                     runtime.log("未能进入活动中心，已安全返回。")
                     _finish_phone_subpage(runtime)
                     return False
@@ -467,6 +546,7 @@ class ClaimEventsAction(CustomAction):
                 runtime.click(cat_x, cat_y, post_delay=0.65)
             frame = runtime.capture()
             pill_hits = runtime.ocr(roi=EVENTS_PILLS_ROI, frame=frame)
+            runtime.log(f"[ocr] events pills tab{cat_idx}: {[h.text.strip() for h in pill_hits]}", detail=True)
             # Filter out tiny non-pill fragments and deduplicate by vertical row.
             pill_rows: list[tuple[str, tuple[int, int, int, int]]] = []
             for hit in sorted(pill_hits, key=lambda h: h.box[1]):
@@ -483,19 +563,22 @@ class ClaimEventsAction(CustomAction):
                 visited_labels.add(label)
                 px, py, pw, ph = box
                 pill_roi = (max(0, px - 25), max(0, py - 22), min(250, pw + 75), min(70, ph + 36))
+                is_seven_tea = any(kw in label for kw in EVENTS_SEVEN_TEA_KEYWORDS)
                 should_visit = (
-                    "七日" in label
-                    or "七盏茶" in label
-                    or "成长礼" in label
-                    or "签到" in label
+                    is_seven_tea
+                    or any(kw in label for kw in EVENTS_VISIT_KEYWORDS)
                     or _has_red_dot(frame, pill_roi)
                 )
                 if not should_visit:
                     continue
                 runtime.click_box(box, post_delay=0.75)
-                if "七日" in label or "七盏茶" in label:
-                    total_claimed += self._handle_seven_tea(runtime)
-                total_claimed += self._claim_safe_buttons(runtime)
+                claimed_here = 0
+                if is_seven_tea:
+                    claimed_here += self._handle_seven_tea(runtime)
+                claimed_here += self._claim_safe_buttons(runtime)
+                if claimed_here == 0:
+                    _log_ocr_dump(runtime, f"event page '{label}'", EVENTS_CONTENT_ROI)
+                total_claimed += claimed_here
                 frame = runtime.capture()
 
         _finish_phone_subpage(runtime)
@@ -599,16 +682,17 @@ class ClaimFootprintsAction(CustomAction):
                         is not None
                     )
                 if not opened_via_shortcut:
-                    if runtime.click_text("络米足迹", roi=FOOTPRINTS_HUD_ENTRY_ROI, post_delay=1.0) is not None:
+                    if runtime.click_text(FOOTPRINTS_KEYWORDS, roi=FOOTPRINTS_HUD_ENTRY_ROI, post_delay=1.0) is not None:
                         opened_via_shortcut = (
                             runtime.wait_for_text(FOOTPRINTS_HEADER_KEYWORDS, roi=FOOTPRINTS_HEADER_ROI, timeout=2.5)
                             is not None
                         )
             if not opened_via_shortcut:
                 if _ensure_phone_open(runtime):
-                    runtime.click_text("络米足迹", roi=PHONE_APPS_ROI, post_delay=1.0)
-            if runtime.wait_for_text(FOOTPRINTS_HEADER_KEYWORDS, roi=FOOTPRINTS_HEADER_ROI, timeout=4.0) is None:
+                    runtime.click_text(FOOTPRINTS_KEYWORDS, roi=PHONE_APPS_ROI, post_delay=1.0)
+            if not _wait_page(runtime, FOOTPRINTS_HEADER_KEYWORDS, FOOTPRINTS_HEADER_ROI, timeout=4.0):
                 runtime.log("未能打开「足迹手册」，已安全返回。")
+                _log_ocr_dump(runtime, "footprints header", FOOTPRINTS_HEADER_ROI)
                 _finish_phone_subpage(runtime)
                 return False
 
@@ -1064,7 +1148,7 @@ class ClaimEncyclopediaAction(CustomAction):
             is not None
             and (
                 is_encyclopedia_bar_expanded(frame)
-                or runtime.find_text("收集度", roi=ENCYCLOPEDIA_CAPSULE_ROI, frame=frame) is not None
+                or runtime.find_text(("收集度", "Collection"), roi=ENCYCLOPEDIA_CAPSULE_ROI, frame=frame) is not None
             )
         )
 
@@ -1088,12 +1172,13 @@ class ClaimEncyclopediaAction(CustomAction):
             if not _ensure_phone_open(runtime):
                 runtime.log("未能打开手机界面，跳过领取万象收藏。")
                 return False
-            if runtime.click_text("万象收藏", roi=PHONE_APPS_ROI, post_delay=1.0) is None:
+            if runtime.click_text(ENCYCLOPEDIA_KEYWORDS, roi=PHONE_APPS_ROI, post_delay=1.0) is None:
                 runtime.log("未在手机界面识别到「万象收藏」，已安全返回。")
                 _finish_phone_subpage(runtime)
                 return False
-            if runtime.wait_for_text("万象收藏", roi=ENCYCLOPEDIA_HEADER_ROI, timeout=4.5) is None:
+            if not _wait_page(runtime, ENCYCLOPEDIA_KEYWORDS, ENCYCLOPEDIA_HEADER_ROI, timeout=4.5):
                 runtime.log("未能进入万象收藏界面，已安全返回。")
+                _log_ocr_dump(runtime, "omnidex header", ENCYCLOPEDIA_HEADER_ROI)
                 _finish_phone_subpage(runtime)
                 return False
 
