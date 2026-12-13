@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import {
   calcCatchesPerHour,
@@ -71,6 +72,7 @@ export function HarvestOverviewPanel({
   canOpenAssist = false,
   onNavigateAssist,
 }: HarvestOverviewPanelProps) {
+  const { t } = useTranslation();
   const meta = HARVEST_KIND_META[kind];
 
   const overview = useMemo(() => {
@@ -185,76 +187,85 @@ export function HarvestOverviewPanel({
       {/* 4 张核心 KPI 白卡（赶海 / 捕虫累计总览） */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 shrink-0">
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">累计{meta.shortLabel}收获</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.cumulativeHarvest', { kind: meta.shortLabel })}</span>
           <div className="text-xl sm:text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{overview.catches.toLocaleString('zh-CN')}</span>
             <span className="text-[13px] font-medium text-text-secondary">{meta.unit}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted tabular-nums">
             <span className="font-semibold text-[#b45309] dark:text-amber-300">
-              金色 {overview.goldCount.toLocaleString('zh-CN')}
+              {t('fishStats.qualityGold', { value: overview.goldCount.toLocaleString('zh-CN') })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#7c3aed] dark:text-purple-300">
-              紫色 {overview.purpleCount.toLocaleString('zh-CN')}
+              {t('fishStats.qualityPurple', { value: overview.purpleCount.toLocaleString('zh-CN') })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#c026d3] dark:text-fuchsia-300">
-              焕彩 {overview.radiant.toLocaleString('zh-CN')}
+              {t('fishStats.qualityRadiant', { value: overview.radiant.toLocaleString('zh-CN') })}
             </span>
             {overview.newCatches > 0 && (
               <>
                 <span>·</span>
-                <span>新图鉴 {overview.newCatches}</span>
+                <span>{t('fishStats.newEntries', { count: overview.newCatches })}</span>
               </>
             )}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">累计记录时长与效率</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.durationEfficiency')}</span>
           <div className="text-lg sm:text-2xl font-bold leading-6 sm:leading-7 tabular-nums text-text-primary">
             {formatDuration(overview.duration)}
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {overview.avgCph > 0
-              ? `平均 ${overview.avgCph} ${meta.unit}/时 · 单场最佳 ${
-                  overview.bestCph > 0 ? `${overview.bestCph} ${meta.unit}/时` : '—'
-                }`
-              : `平均 0 ${meta.unit}/时 · 单场最佳 0 ${meta.unit}/时`}
+              ? t('harvest.avgBest', {
+                  avg: overview.avgCph,
+                  unit: meta.unit,
+                  best:
+                    overview.bestCph > 0
+                      ? t('harvest.ratePerHour', { value: overview.bestCph, unit: meta.unit })
+                      : '—',
+                })
+              : t('harvest.avgBest', {
+                  avg: 0,
+                  unit: meta.unit,
+                  best: t('harvest.ratePerHour', { value: 0, unit: meta.unit }),
+                })}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">相伴与记录场次</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.companion')}</span>
           <div className="text-xl sm:text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{overview.sessions.toLocaleString('zh-CN')}</span>
-            <span className="text-[13px] font-medium text-text-secondary">场常驻</span>
+            <span className="text-[13px] font-medium text-text-secondary">{t('harvest.unitResidentSessions')}</span>
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {overview.activeDays > 0
-              ? `已记录 ${overview.daysWithUser} 天（活跃 ${overview.activeDays} 天）`
-              : '已记录 0 天（活跃 0 天）'}
+              ? t('harvest.recordedDays', { days: overview.daysWithUser, active: overview.activeDays })
+              : t('harvest.recordedDays', { days: 0, active: 0 })}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">已识别{meta.speciesLabel}收藏</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.speciesCollected', { species: meta.speciesLabel })}</span>
           <div className="text-xl sm:text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{overview.totalSpecies}</span>
-            <span className="text-[13px] font-medium text-text-secondary">种</span>
+            <span className="text-[13px] font-medium text-text-secondary">{t('fishStats.unitSpecies')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted tabular-nums">
             <span className="font-semibold text-[#b45309] dark:text-amber-300">
-              金色 {overview.goldSpecies} 种
+              {t('fishStats.goldSpecies', { count: overview.goldSpecies })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#7c3aed] dark:text-purple-300">
-              紫色 {overview.purpleSpecies} 种
+              {t('fishStats.purpleSpecies', { count: overview.purpleSpecies })}
             </span>
             <span>·</span>
             <span>
-              已识别 {overview.namedTotal.toLocaleString('zh-CN')} {meta.unit}
+              {t('harvest.namedTotal', { value: overview.namedTotal.toLocaleString('zh-CN'), unit: meta.unit })}
             </span>
           </div>
         </div>
@@ -267,7 +278,7 @@ export function HarvestOverviewPanel({
           {canOpenAssist && onNavigateAssist && (
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button type="button" onClick={onNavigateAssist} className="mp-btn mp-btn-sm mp-btn-primary">
-                打开常驻辅助
+                {t('fishStats.openResidentAssist')}
               </button>
             </div>
           )}
@@ -276,7 +287,7 @@ export function HarvestOverviewPanel({
         <>
           <HarvestProfitCard
             kind={kind}
-            title={`累计${meta.shortLabel}收益估算`}
+            title={t('harvest.cumulativeProfit', { kind: meta.shortLabel })}
             estimate={overview.profitEstimate}
             settings={profitSettings}
             onChangeSettings={onChangeProfitSettings}
@@ -284,7 +295,7 @@ export function HarvestOverviewPanel({
 
           <section className="mp-card flex flex-col shrink-0">
             <div className="mp-card-head flex-wrap">
-              <h2 className="mp-card-title">全周期{meta.speciesLabel}排行榜</h2>
+              <h2 className="mp-card-title">{t('harvest.rankTitle', { species: meta.speciesLabel })}</h2>
               <div className="flex flex-wrap items-center gap-2 min-w-0 w-full sm:w-auto">
                 <div className="relative w-full sm:w-44">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
@@ -292,33 +303,33 @@ export function HarvestOverviewPanel({
                     type="text"
                     value={speciesQuery}
                     onChange={(e) => onSpeciesQueryChange(e.target.value)}
-                    placeholder={`搜索${meta.speciesLabel}名称`}
+                    placeholder={t('harvest.searchPlaceholder', { species: meta.speciesLabel })}
                     className="w-full h-8 rounded-[8px] border border-border-strong bg-bg-elevated pl-8 pr-2.5 text-xs text-text-primary outline-none focus:border-accent"
                   />
                 </div>
                 <Segmented
-                  label="品质筛选"
+                  label={t('harvest.qualityFilter')}
                   value={speciesRarityFilter}
                   onChange={onSpeciesRarityFilterChange}
                   options={
                     [
-                      ['all', '全部'],
-                      ['rare', '紫·金'],
-                      ['gold', '金色'],
-                      ['purple', '紫色'],
-                      ['radiant', '焕彩'],
+                      ['all', t('fishStats.filterAll')],
+                      ['rare', t('harvest.filterRare')],
+                      ['gold', t('harvest.filterGold')],
+                      ['purple', t('harvest.filterPurple')],
+                      ['radiant', t('fishStats.radiantBadge')],
                     ] as const
                   }
                 />
                 <Segmented
-                  label="物种排序"
+                  label={t('harvest.sortAria')}
                   value={speciesSort}
                   onChange={onSpeciesSortChange}
                   options={
                     [
-                      ['count', '按数量'],
-                      ['rarity', '按品质'],
-                      ['recent', '按最近'],
+                      ['count', t('harvest.sortCount')],
+                      ['rarity', t('harvest.sortRarity')],
+                      ['recent', t('harvest.sortRecent')],
                     ] as const
                   }
                 />
@@ -326,12 +337,12 @@ export function HarvestOverviewPanel({
             </div>
 
             {loading && !hasData ? (
-              <div className="py-10 text-center text-sm text-text-muted">正在读取统计数据…</div>
+              <div className="py-10 text-center text-sm text-text-muted">{t('harvest.loadingStats')}</div>
             ) : overview.filteredRows.length === 0 ? (
               <div className="p-8 text-center text-xs text-text-muted">
                 {speciesQuery || speciesRarityFilter !== 'all'
-                  ? `当前搜索或品质筛选条件下暂无匹配的${meta.speciesLabel}记录。`
-                  : `暂无${meta.speciesLabel}统计记录。`}
+                  ? t('harvest.noMatch', { species: meta.speciesLabel })
+                  : t('harvest.noRecords', { species: meta.speciesLabel })}
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -344,10 +355,10 @@ export function HarvestOverviewPanel({
                   </colgroup>
                   <thead>
                     <tr>
-                      <th className="!pl-4">物种名称</th>
-                      <th>稀有度</th>
-                      <th className="r">累计数量 / 占比</th>
-                      <th className="r !pr-4">最近捕获</th>
+                      <th className="!pl-4">{t('harvest.colName')}</th>
+                      <th>{t('harvest.colRarity')}</th>
+                      <th className="r">{t('harvest.colCount')}</th>
+                      <th className="r !pr-4">{t('harvest.colRecent')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -362,7 +373,14 @@ export function HarvestOverviewPanel({
                         : null;
                       const rowPriceTitle =
                         priceInfo && unitWeighted !== null
-                          ? `${row.name} · 加权单价约 ${formatUnitDough(unitWeighted)} 碎钱（1★${priceInfo.sellPrices[0]} / 2★${priceInfo.sellPrices[1]} / 3★${priceInfo.sellPrices[2]}）· 累计约 ${formatDough(unitWeighted * row.count)} 碎钱`
+                          ? t('harvest.rowPriceTitle', {
+                            name: row.name,
+                            unit: formatUnitDough(unitWeighted),
+                            p1: priceInfo.sellPrices[0],
+                            p2: priceInfo.sellPrices[1],
+                            p3: priceInfo.sellPrices[2],
+                            total: formatDough(unitWeighted * row.count),
+                          })
                           : undefined;
                       return (
                         <tr key={row.name} title={rowPriceTitle}>
@@ -384,10 +402,10 @@ export function HarvestOverviewPanel({
                               )}
                             >
                               {row.rarity === 'gold'
-                                ? '金色'
+                                ? t('harvest.filterGold')
                                 : row.rarity === 'purple'
-                                  ? '紫色'
-                                  : '普通'}
+                                  ? t('harvest.filterPurple')
+                                  : t('harvest.normal')}
                             </span>
                           </td>
                           <td className="r tabular-nums">

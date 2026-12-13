@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { CalendarDays } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { SelectDropdown } from './ui/SelectDropdown';
 import { type HarvestDayDoc, type HarvestKindMeta } from '@/utils/harvestStats';
 import { narrowWeekdays } from '@/utils/uiLocale';
@@ -37,16 +38,17 @@ export function HarvestCalendarCard({
   monthRadiant,
   onSelectedDayChange,
 }: HarvestCalendarCardProps) {
+  const { t } = useTranslation();
   return (
     <section className="mp-card p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-primary">
           <CalendarDays className="h-4 w-4 text-accent" />
-          <span>月度记录日历</span>
+          <span>{t('harvest.calendarTitle')}</span>
         </div>
         {availableSpecies.length > 0 && (
           <SelectDropdown
-            ariaLabel={`筛选${meta.speciesLabel}`}
+            ariaLabel={t('harvest.filterAria', { species: meta.speciesLabel })}
             value={speciesFilter}
             onChange={onSpeciesFilterChange}
             align="end"
@@ -54,7 +56,7 @@ export function HarvestCalendarCard({
             className="max-w-[168px]"
             triggerClassName="!h-7 !rounded-[6px] !border-border-strong !bg-bg-canvas !px-2 !text-xs !text-text-primary"
             options={[
-              { value: 'all', label: `全部${meta.speciesLabel}` },
+              { value: 'all', label: t('harvest.allSpecies', { species: meta.speciesLabel }) },
               ...availableSpecies.map(([name, qty]) => ({
                 value: name,
                 label: `${name} (${qty})`,
@@ -108,7 +110,7 @@ export function HarvestCalendarCard({
                     ? 'border-border-strong'
                     : 'border-transparent hover:border-border-strong',
               )}
-              title={`${day}：${count} ${meta.unit}`}
+              title={t('harvest.dayTitle', { day, count, unit: meta.unit })}
             >
               <span className="text-xs leading-tight">{Number(day.slice(-2))}</span>
               <span className="text-[10px] leading-tight text-text-secondary">
@@ -126,9 +128,9 @@ export function HarvestCalendarCard({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-[11px] text-text-muted tabular-nums">
-        <span>按 06:00 游戏日统计</span>
+        <span>{t('harvest.gameDayNote')}</span>
         <span>
-          本月 金 {monthGold} · 紫 {monthPurple} · 焕彩 {monthRadiant}
+          {t('harvest.monthRarity', { gold: monthGold, purple: monthPurple, radiant: monthRadiant })}
         </span>
       </div>
     </section>
