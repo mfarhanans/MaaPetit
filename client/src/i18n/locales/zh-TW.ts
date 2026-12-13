@@ -2430,6 +2430,16 @@ export default {
     reqPrefix: '升級條件',
     unselectCrop: '取消全選',
     selectAllCrop: '全選本作物',
+    fruitDex: '果實圖鑑',
+    cell: {
+      giant: '豐碩',
+      alien: '奇異',
+      empty: '留空',
+      pending: '待衝',
+      king: '王',
+      giantShort: '豐',
+      alienShort: '奇',
+    },
   },
 
   // 料理食譜工作台

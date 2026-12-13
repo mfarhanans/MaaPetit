@@ -2508,6 +2508,16 @@ export default {
     reqPrefix: 'Requirement',
     unselectCrop: 'Clear Crop',
     selectAllCrop: 'Select All',
+    fruitDex: 'Fruit Omnidex',
+    cell: {
+      giant: 'Giant',
+      alien: 'Alien',
+      empty: 'Empty',
+      pending: 'Pending',
+      king: 'King',
+      giantShort: 'Giant',
+      alienShort: 'Alien',
+    },
   },
 
   // Cooking Recipe Workbench

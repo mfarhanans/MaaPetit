@@ -2474,6 +2474,16 @@ export default {
     reqPrefix: '昇格条件',
     unselectCrop: '選択解除',
     selectAllCrop: 'この作物を全選択',
+    fruitDex: '果実図鑑',
+    cell: {
+      giant: '豊作',
+      alien: '奇異',
+      empty: '空き',
+      pending: '狙い待ち',
+      king: '王',
+      giantShort: '豊',
+      alienShort: '奇',
+    },
   },
 
   // 料理レシピワークベンチ

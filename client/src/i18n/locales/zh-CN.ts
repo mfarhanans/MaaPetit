@@ -2445,6 +2445,16 @@ export default {
     reqPrefix: '升级条件',
     unselectCrop: '取消全选',
     selectAllCrop: '全选本作物',
+    fruitDex: '果实图鉴',
+    cell: {
+      giant: '丰硕',
+      alien: '奇异',
+      empty: '留空',
+      pending: '待冲',
+      king: '王',
+      giantShort: '丰',
+      alienShort: '奇',
+    },
   },
 
   // 料理食谱工作台

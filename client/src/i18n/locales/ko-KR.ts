@@ -2460,6 +2460,16 @@ export default {
     reqPrefix: '승급 조건',
     unselectCrop: '선택 해제',
     selectAllCrop: '작물 전체 선택',
+    fruitDex: '과일 도감',
+    cell: {
+      giant: '풍성',
+      alien: '기이',
+      empty: '비움',
+      pending: '대기',
+      king: '왕',
+      giantShort: '풍',
+      alienShort: '기',
+    },
   },
 
   // 요리 레시피 워크벤치
