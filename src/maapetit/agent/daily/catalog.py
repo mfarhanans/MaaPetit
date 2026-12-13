@@ -70,7 +70,7 @@ PHONE_APPS: dict[str, tuple[str, ...]] = {
     "star_express": ("星订单", "StarDash"),
     "curio_shop": ("奇物商城", "商城", "Emporium"),
     "curio_gacha": ("奇物礼盒",),
-    "map": ("地图",),
+    "map": ("地图", "Map"),
     "stellar_bay": ("星湾", "Starcove"),
     "friend_social": ("友呼", "Yoohoo"),
     "memo": ("备忘录", "Memo"),
