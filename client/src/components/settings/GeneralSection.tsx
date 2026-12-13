@@ -338,7 +338,7 @@ export function GeneralSection() {
               content={
                 telemetryBlocked
                   ? t('settings.helpImproveSoftwareDisabledHint')
-                  : '自动遮罩右下角 UID，可随时独立开关'
+                  : t('settings.uidMaskHint')
               }
             />
           </div>

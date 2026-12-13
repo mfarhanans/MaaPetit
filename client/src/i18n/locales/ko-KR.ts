@@ -635,6 +635,15 @@ export default {
     autoClearLogsOnLaunch: '시작 시 로그 표시 지우기',
     autoClearLogsOnLaunchHint: '시작할 때 표시된 로그만 지우고 로그 파일은 보관합니다',
     allChangesAutoSaved: '모든 변경 사항은 자동으로 저장됩니다',
+    hotkeysRecordHint: '오른쪽 키 입력란을 클릭한 뒤 원하는 키나 조합을 누르면 기록됩니다.',
+    hotkeysStopHint: '실행 중인 인스턴스 작업을 즉시 중지합니다 (시작 단축키와 같으면 안 됩니다).',
+    hotkeysMouseKeysHint: '키보드 키, 조합 키, 마우스 사이드 버튼 1 / 사이드 버튼 2 / 가운데 버튼을 지원합니다.',
+    hotkeysEscCancel: 'Esc로 취소',
+    updateReady: '업데이트 준비 완료 {{version}}',
+    channelHelp: '정식 버전은 안정성을 중시하고, 공개 테스트 버전에서는 새 도감, 새 알고리즘, 실험적 수정을 미리 체험할 수 있습니다.',
+    secretHide: '숨기기',
+    secretShow: '표시',
+    uidMaskHint: '오른쪽 아래 UID를 자동으로 가립니다. 언제든 따로 켜고 끌 수 있습니다.',
   },
 
   // 특수 작업
@@ -1236,6 +1245,10 @@ export default {
     debugOverlayShowDetailHint: '메인 로그에서 숨겨진 detail 내부 진단 로그를 실시간으로 표시합니다',
     debugOverlayLock: '클릭 통과 잠금',
     debugOverlayLockHint: '활성화하면 전체 창이 클릭 통과됩니다. Alt 키를 누른 채 올리면 스크롤하거나 잠금을 해제할 수 있습니다',
+    versionOf: '{{name}} 버전',
+    mxuVersionLabel: 'MXU 버전',
+    runtimeEnv: '실행 환경',
+    storageCacheHint: '남은 이전 설치 파일과 임시 캐시를 정리합니다. 설정, 작업대 진행 상황, 로그인 상태에는 영향이 없습니다.',
   },
 
   debugOverlay: {
@@ -1539,6 +1552,17 @@ export default {
     deletePolicyConfirm: '예약 "{{name}}"을(를) 삭제하시겠습니까?',
     // Date.getDay()에 대응: 0=일, 1=월, ..., 6=토
     weekdays: ['일', '월', '화', '수', '목', '금', '토'],
+    weekdaysMonFri: '월요일부터 금요일',
+    editHint: '정책을 클릭하면 편집 창이 열립니다',
+    dialogEdit: '예약 정책 편집',
+    dialogAdd: '예약 정책 추가',
+    dialogDesc: '현재 인스턴스「{{name}}」에 적용됩니다. 놓치거나 실패한 기록은 실행 로그에 자동으로 남습니다.',
+    deletePolicy: '정책 삭제',
+    savePolicy: '정책 저장',
+    enablePolicy: '정책 사용',
+    multiTimes: '여러 시간대를 지원합니다 ({{tz}})',
+    currentSummary: '현재 요약',
+    addPolicyShort: '정책 추가',
   },
 
   // 오류 메시지
@@ -1662,6 +1686,9 @@ export default {
     restartHint: '문제가 지속되면 컴퓨터를 다시 시작한 후 다시 시도하세요.',
     manualDownload: '수동 다운로드',
     retry: '다시 시도',
+    missingTag: '런타임 누락',
+    downloadingFile: '{{filename}} 다운로드 중',
+    downloadHint: '다운로드가 막히면 아래 버튼으로 다시 시도하거나 Microsoft 공식 페이지에서 받으세요.',
   },
 
   // 연결 끊김 (WebUI 모드)
@@ -2161,6 +2188,20 @@ export default {
     webhookBody: '본문 템플릿',
     webhookBodyHint: '{title}, {content}, {time} 자리표시자를 지원합니다(JSON 문자열 값 안에 있어야 합니다). JSON 문자열로 이스케이프하여 POST로 전송하며, 전송 전에 본문이 유효한 JSON인지 검증합니다. 본문에 비밀 정보가 포함될 수 있어 URL, 헤더와 마찬가지로 난독화되어 저장됩니다(강력한 암호화는 아닙니다).',
     legacyHint: '기존 "실행 결과 푸시"에서 자동 이전되었습니다. 실행 종료 후 이 URL로 GET 요청을 보내며 {title} 및 {content} 자리표시자를 사용할 수 있습니다.',
+    noUrlHint: '푸시 주소가 아직 없습니다. 펼쳐서 설정하세요',
+    channelsTitle: '알림 채널 ({{count}})',
+    addChannel: '{{channel}} 추가',
+    qqStateWaiting: 'QR 스캔 대기 중',
+    qqStateExpired: 'QR 코드가 만료되었습니다',
+    qqStateFailed: '연동 실패',
+    stateReady: '준비됨',
+    stateUnbound: '연동 안 됨',
+    stateUnconfigured: '설정 안 됨',
+    qqBindAutoFill: '스캔 연동에 성공하면 자격 증명이 자동으로 채워지고 요약 줄로 접힙니다',
+    collapse: '접기',
+    expandEdit: '펼쳐서 편집',
+    resultHint: '이번 실행 중 가장 최근의 푸시 또는 테스트 결과만 기록합니다. 보내기 전에는 숨겨지고 앱을 다시 시작하면 자동으로 지워집니다',
+    qqBindSummary: '아래 「QR 코드 연동」을 누르면 임시 QR 코드가 생성되며, 연동되면 요약 줄로 자동으로 접힙니다',
   },
 
   taskRuntime: {

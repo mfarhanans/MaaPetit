@@ -634,6 +634,15 @@ export default {
     autoClearLogsOnLaunch: '启动时清空前端日志',
     autoClearLogsOnLaunchHint: '每次启动时清空日志面板，日志文件保留',
     allChangesAutoSaved: '所有修改自动保存',
+    hotkeysRecordHint: '点击右侧按键框后直接按下目标按键或组合键完成录制',
+    hotkeysStopHint: '立即停止当前正在运行的自动流任务（不应与开始任务快捷键相同）',
+    hotkeysMouseKeysHint: '支持键盘按键、组合键以及鼠标侧键 1 / 侧键 2 / 中键',
+    hotkeysEscCancel: '按 Esc 取消',
+    updateReady: '更新已就绪 {{version}}',
+    channelHelp: '正式版注重稳定；公测版可提前体验新图鉴、新算法与实验性修复',
+    secretHide: '隐藏',
+    secretShow: '显示',
+    uidMaskHint: '自动遮罩右下角 UID，可随时独立开关',
   },
 
   // 特殊任务
@@ -1218,6 +1227,10 @@ export default {
     debugOverlayShowDetailHint: '实时展示平时主界面折叠的 detail 明细日志，便于定位卡路或识别异常',
     debugOverlayLock: '锁定鼠标穿透',
     debugOverlayLockHint: '开启后整个悬浮窗完全穿透不响应点击；按住 Alt 键悬停可临时滚动日志或解锁',
+    versionOf: '{{name}} 版本',
+    mxuVersionLabel: 'MXU 版本',
+    runtimeEnv: '运行环境',
+    storageCacheHint: '清理孤立旧安装包与临时缓存，不影响配置、工作台进度和登录状态',
   },
 
   debugOverlay: {
@@ -1522,6 +1535,17 @@ export default {
     deletePolicyConfirm: '确定要删除策略「{{name}}」吗？',
     // 索引对应 Date.getDay()：0=周日, 1=周一, ..., 6=周六
     weekdays: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+    weekdaysMonFri: '周一至周五',
+    editHint: '点击策略弹出编辑窗口',
+    dialogEdit: '编辑定时策略',
+    dialogAdd: '新增定时策略',
+    dialogDesc: '作用于当前实例「{{name}}」· 错过或失败记录自动写入运行日志',
+    deletePolicy: '删除策略',
+    savePolicy: '保存策略',
+    enablePolicy: '启用策略',
+    multiTimes: '支持多时间点 ({{tz}})',
+    currentSummary: '当前摘要',
+    addPolicyShort: '新增策略',
   },
 
   // 错误消息
@@ -1643,6 +1667,9 @@ export default {
     restartHint: '如果问题仍然存在，请重启电脑后再试。',
     manualDownload: '手动下载',
     retry: '重试',
+    missingTag: '缺少运行库',
+    downloadingFile: '正在下载 {{filename}}',
+    downloadHint: '若下载受阻，可点击下方按钮手动重试或前往微软官方页面获取。',
   },
 
   // 连接断开提示（WebUI 模式）
@@ -2140,6 +2167,20 @@ export default {
     webhookBody: '请求体模板',
     webhookBodyHint: '支持 {title}、{content}、{time} 占位符（需位于 JSON 字符串值内），按 JSON 字符串自动转义后以 POST 发送，发送前会校验请求体为合法 JSON。请求体可能包含密钥等敏感内容，保存时与地址、请求头一样做混淆存储（非强加密）。',
     legacyHint: '由旧版「运行结果推送」自动迁移：运行结束后向此地址发送 GET 请求，可用 {title} 和 {content} 代表标题和内容。',
+    noUrlHint: '尚未填写推送地址，请展开配置',
+    channelsTitle: '推送渠道（{{count}}）',
+    addChannel: '添加{{channel}}',
+    qqStateWaiting: '等待扫码绑定',
+    qqStateExpired: '二维码已过期',
+    qqStateFailed: '绑定失败',
+    stateReady: '已就绪',
+    stateUnbound: '未绑定',
+    stateUnconfigured: '未配置',
+    qqBindAutoFill: '扫码绑定成功后自动回填凭据并折叠为摘要行',
+    collapse: '收起',
+    expandEdit: '展开编辑',
+    resultHint: '仅记录本次启动期间的最近一次推送或测试结果，未发送时隐藏、重启软件后自动清空',
+    qqBindSummary: '点击下方「扫码绑定」后生成临时二维码，绑定成功后自动折叠为摘要行',
   },
 
   taskRuntime: {

@@ -638,6 +638,15 @@ export default {
     autoClearLogsOnLaunch: 'Clear Log Panel on Launch',
     autoClearLogsOnLaunchHint: 'Clear displayed logs on launch; keep log files',
     allChangesAutoSaved: 'All changes are saved automatically',
+    hotkeysRecordHint: 'Click the key box on the right, then press the target key or combination to record it.',
+    hotkeysStopHint: 'Stop the running Instance tasks immediately (must differ from the start hotkey).',
+    hotkeysMouseKeysHint: 'Supports keyboard keys, combinations, and mouse side button 1 / side button 2 / middle button.',
+    hotkeysEscCancel: 'Press Esc to cancel',
+    updateReady: 'Update ready {{version}}',
+    channelHelp: 'Stable favors reliability. Beta lets you try new handbooks, new algorithms and experimental fixes early.',
+    secretHide: 'Hide',
+    secretShow: 'Show',
+    uidMaskHint: 'Automatically masks the UID at the bottom right. Can be toggled on its own at any time.',
   },
 
   // Special tasks
@@ -1243,6 +1252,10 @@ export default {
     debugOverlayLock: 'Lock Click-Through',
     debugOverlayLockHint:
       'Make the entire overlay click-through; hold Alt while hovering to scroll logs or unlock',
+    versionOf: '{{name}} version',
+    mxuVersionLabel: 'MXU version',
+    runtimeEnv: 'Runtime',
+    storageCacheHint: 'Removes orphaned old installers and temporary caches. Your config, workbench progress and sign-in are not affected.',
   },
 
   debugOverlay: {
@@ -1547,6 +1560,17 @@ export default {
     deletePolicyConfirm: 'Are you sure you want to delete schedule "{{name}}"?',
     // Index corresponds to Date.getDay(): 0=Sun, 1=Mon, ..., 6=Sat
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    weekdaysMonFri: 'Mon to Fri',
+    editHint: 'Click a policy to edit it',
+    dialogEdit: 'Edit schedule policy',
+    dialogAdd: 'Add schedule policy',
+    dialogDesc: 'Applies to the current instance "{{name}}". Missed or failed runs are written to the run log automatically.',
+    deletePolicy: 'Delete policy',
+    savePolicy: 'Save policy',
+    enablePolicy: 'Enable policy',
+    multiTimes: 'Multiple times supported ({{tz}})',
+    currentSummary: 'Current summary',
+    addPolicyShort: 'Add policy',
   },
 
   // Error messages
@@ -1671,6 +1695,9 @@ export default {
     restartHint: 'If the problem persists, please restart your computer and try again.',
     manualDownload: 'Manual Download',
     retry: 'Retry',
+    missingTag: 'Missing runtime',
+    downloadingFile: 'Downloading {{filename}}',
+    downloadHint: 'If the download is blocked, retry with the button below or get it from the official Microsoft page.',
   },
 
   // Connection lost (WebUI mode)
@@ -2193,6 +2220,20 @@ export default {
     webhookBody: 'Body template',
     webhookBodyHint: 'Supports {title}, {content} and {time} placeholders (they must sit inside JSON string values); values are JSON-escaped and sent via POST, and the rendered body is validated as JSON before sending. The body may contain secrets, so like the URL and headers it is stored obfuscated (not strong encryption).',
     legacyHint: 'Migrated automatically from the legacy run-result push: a GET request is sent to this URL when a run ends; {title} and {content} placeholders are supported.',
+    noUrlHint: 'No push URL yet. Expand to configure it.',
+    channelsTitle: 'Notification channels ({{count}})',
+    addChannel: 'Add {{channel}}',
+    qqStateWaiting: 'Waiting for QR scan',
+    qqStateExpired: 'QR code expired',
+    qqStateFailed: 'Binding failed',
+    stateReady: 'Ready',
+    stateUnbound: 'Not bound',
+    stateUnconfigured: 'Not configured',
+    qqBindAutoFill: 'After a successful scan the credentials are filled in and the row collapses into a summary.',
+    collapse: 'Collapse',
+    expandEdit: 'Expand to edit',
+    resultHint: 'Only keeps the latest push or test result since this launch. Hidden until something is sent, and cleared when the app restarts.',
+    qqBindSummary: 'Click "Scan to bind" below to generate a temporary QR code. After binding it collapses into a summary row.',
   },
 
   taskRuntime: {

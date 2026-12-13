@@ -634,6 +634,15 @@ export default {
     autoClearLogsOnLaunch: '啟動時清空前端日誌',
     autoClearLogsOnLaunchHint: '每次啟動時清空日誌面板，保留日誌檔案',
     allChangesAutoSaved: '所有修改自動儲存',
+    hotkeysRecordHint: '點擊右側按鍵框後直接按下目標按鍵或組合鍵完成錄製',
+    hotkeysStopHint: '立即停止目前正在執行的自動流任務（不應與開始任務快捷鍵相同）',
+    hotkeysMouseKeysHint: '支援鍵盤按鍵、組合鍵以及滑鼠側鍵 1 / 側鍵 2 / 中鍵',
+    hotkeysEscCancel: '按 Esc 取消',
+    updateReady: '更新已就緒 {{version}}',
+    channelHelp: '正式版注重穩定；公測版可提前體驗新圖鑑、新演算法與實驗性修復',
+    secretHide: '隱藏',
+    secretShow: '顯示',
+    uidMaskHint: '自動遮罩右下角 UID，可隨時獨立開關',
   },
 
   // 特殊任務
@@ -1219,6 +1228,10 @@ export default {
     debugOverlayShowDetailHint: '即時顯示平時主介面折疊的 detail 明細日誌，便於定位卡路或辨識異常',
     debugOverlayLock: '鎖定滑鼠穿透',
     debugOverlayLockHint: '開啟後整個懸浮窗完全穿透不回應點擊；按住 Alt 鍵懸停可暫時捲動日誌或解鎖',
+    versionOf: '{{name}} 版本',
+    mxuVersionLabel: 'MXU 版本',
+    runtimeEnv: '執行環境',
+    storageCacheHint: '清理孤立舊安裝包與暫存快取，不影響設定、工作台進度和登入狀態',
   },
 
   debugOverlay: {
@@ -1512,6 +1525,17 @@ export default {
     deletePolicyConfirm: '確定要刪除策略「{{name}}」嗎？',
     // 索引對應 Date.getDay()：0=週日, 1=週一, ..., 6=週六
     weekdays: ['週日', '週一', '週二', '週三', '週四', '週五', '週六'],
+    weekdaysMonFri: '週一至週五',
+    editHint: '點擊策略彈出編輯視窗',
+    dialogEdit: '編輯定時策略',
+    dialogAdd: '新增定時策略',
+    dialogDesc: '作用於目前實例「{{name}}」· 錯過或失敗記錄自動寫入執行日誌',
+    deletePolicy: '刪除策略',
+    savePolicy: '儲存策略',
+    enablePolicy: '啟用策略',
+    multiTimes: '支援多時間點 ({{tz}})',
+    currentSummary: '目前摘要',
+    addPolicyShort: '新增策略',
   },
 
   // 錯誤訊息
@@ -1633,6 +1657,9 @@ export default {
     restartHint: '如果問題仍然存在，請重啟電腦後再試。',
     manualDownload: '手動下載',
     retry: '重試',
+    missingTag: '缺少執行庫',
+    downloadingFile: '正在下載 {{filename}}',
+    downloadHint: '若下載受阻，可點擊下方按鈕手動重試或前往微軟官方頁面取得。',
   },
 
   // 連線中斷提示（WebUI 模式）
@@ -2131,6 +2158,20 @@ export default {
     webhookBody: '請求內文模板',
     webhookBodyHint: '支援 {title}、{content}、{time} 佔位符（需位於 JSON 字串值內），按 JSON 字串自動跳脫後以 POST 發送，發送前會校驗請求體為合法 JSON。請求體可能包含密鑰等敏感內容，保存時與地址、請求頭一樣做混淆儲存（非強加密）。',
     legacyHint: '由舊版「執行結果推播」自動遷移：執行結束後向此網址發送 GET 請求，可用 {title} 和 {content} 代表標題和內容。',
+    noUrlHint: '尚未填寫推送位址，請展開設定',
+    channelsTitle: '推送渠道（{{count}}）',
+    addChannel: '新增{{channel}}',
+    qqStateWaiting: '等待掃碼綁定',
+    qqStateExpired: 'QR 碼已過期',
+    qqStateFailed: '綁定失敗',
+    stateReady: '已就緒',
+    stateUnbound: '未綁定',
+    stateUnconfigured: '未設定',
+    qqBindAutoFill: '掃碼綁定成功後自動回填憑證並摺疊為摘要列',
+    collapse: '收起',
+    expandEdit: '展開編輯',
+    resultHint: '僅記錄本次啟動期間的最近一次推送或測試結果，未傳送時隱藏、重新啟動軟體後自動清空',
+    qqBindSummary: '點擊下方「掃碼綁定」後產生臨時 QR 碼，綁定成功後自動摺疊為摘要列',
   },
 
   taskRuntime: {

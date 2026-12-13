@@ -637,6 +637,15 @@ export default {
     autoClearLogsOnLaunch: '起動時にログ表示をクリア',
     autoClearLogsOnLaunchHint: '起動時にログパネルをクリアし、ログファイルは保持します',
     allChangesAutoSaved: 'すべての変更は自動保存されます',
+    hotkeysRecordHint: '右側のキー欄をクリックし、目的のキーまたは組み合わせを押すと記録されます。',
+    hotkeysStopHint: '実行中のインスタンスのタスクを即座に停止します（開始ショートカットと同じにしないでください）。',
+    hotkeysMouseKeysHint: 'キーボードのキー、組み合わせ、マウスのサイドボタン1／サイドボタン2／中ボタンに対応しています。',
+    hotkeysEscCancel: 'Esc でキャンセル',
+    updateReady: '更新の準備ができました {{version}}',
+    channelHelp: '安定版は安定性重視です。ベータ版では新しい図鑑、新アルゴリズム、試験的な修正を先行して試せます。',
+    secretHide: '非表示',
+    secretShow: '表示',
+    uidMaskHint: '右下のUIDを自動でマスクします。いつでも個別に切り替えられます。',
   },
 
   // 特殊タスク
@@ -1244,6 +1253,10 @@ export default {
     debugOverlayShowDetailHint: '通常非表示の detail 内部ログもリアルタイム表示します',
     debugOverlayLock: 'クリック透過をロック',
     debugOverlayLockHint: 'オンにすると全体がクリック透過になります。Alt キーを押しながらホバーすると一時操作・スクロール可能です',
+    versionOf: '{{name}} バージョン',
+    mxuVersionLabel: 'MXU バージョン',
+    runtimeEnv: '実行環境',
+    storageCacheHint: '不要になった古いインストーラーと一時キャッシュを削除します。設定、ワークベンチの進捗、ログイン状態には影響しません。',
   },
 
   debugOverlay: {
@@ -1551,6 +1564,17 @@ export default {
     deletePolicyConfirm: 'スケジュール「{{name}}」を削除してもよろしいですか？',
     // Date.getDay() に対応: 0=日, 1=月, ..., 6=土
     weekdays: ['日', '月', '火', '水', '木', '金', '土'],
+    weekdaysMonFri: '月曜から金曜',
+    editHint: 'ポリシーをクリックすると編集ウィンドウが開きます',
+    dialogEdit: 'スケジュールポリシーを編集',
+    dialogAdd: 'スケジュールポリシーを追加',
+    dialogDesc: '現在のインスタンス「{{name}}」に適用されます。見逃しや失敗は実行ログに自動で記録されます。',
+    deletePolicy: 'ポリシーを削除',
+    savePolicy: 'ポリシーを保存',
+    enablePolicy: 'ポリシーを有効化',
+    multiTimes: '複数の時刻を設定できます ({{tz}})',
+    currentSummary: '現在の概要',
+    addPolicyShort: 'ポリシーを追加',
   },
 
   // エラーメッセージ
@@ -1676,6 +1700,9 @@ export default {
     restartHint: '問題が解決しない場合は、コンピュータを再起動してから再試行してください。',
     manualDownload: '手動ダウンロード',
     retry: '再試行',
+    missingTag: 'ランタイムが不足しています',
+    downloadingFile: '{{filename}} をダウンロード中',
+    downloadHint: 'ダウンロードが妨げられる場合は、下のボタンで再試行するか、Microsoft公式ページから入手してください。',
   },
 
   // 接続切断（WebUI モード）
@@ -2175,6 +2202,20 @@ export default {
     webhookBody: 'ボディテンプレート',
     webhookBodyHint: '{title}、{content}、{time} プレースホルダー対応（JSON 文字列値の中に置いてください）。JSON 文字列としてエスケープして POST 送信し、送信前に本文が正しい JSON か検証します。本文には秘密情報が含まれる場合があるため、URL やヘッダーと同様に難読化して保存します（強力な暗号化ではありません）。',
     legacyHint: '旧「実行結果プッシュ」から自動移行されました。実行終了時にこの URL へ GET リクエストを送信します。{title} と {content} が使用できます。',
+    noUrlHint: 'プッシュ先のURLが未入力です。展開して設定してください',
+    channelsTitle: '通知チャンネル（{{count}}）',
+    addChannel: '{{channel}}を追加',
+    qqStateWaiting: 'QRコードの読み取り待ち',
+    qqStateExpired: 'QRコードの有効期限が切れました',
+    qqStateFailed: '連携に失敗しました',
+    stateReady: '準備完了',
+    stateUnbound: '未連携',
+    stateUnconfigured: '未設定',
+    qqBindAutoFill: '読み取りに成功すると認証情報が自動入力され、概要行に折りたたまれます',
+    collapse: '折りたたむ',
+    expandEdit: '展開して編集',
+    resultHint: '今回の起動中の直近のプッシュまたはテスト結果のみを記録します。送信前は非表示で、アプリを再起動すると自動で消去されます',
+    qqBindSummary: '下の「QRコードで連携」を押すと一時的なQRコードが表示され、連携後は自動で概要行に折りたたまれます',
   },
 
   taskRuntime: {
