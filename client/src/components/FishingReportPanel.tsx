@@ -1444,12 +1444,12 @@ export function FishingReportPanel({
                             </span>
                             <span className="mp-pill mp-pill-accent">{modeInfo.shortLabel}</span>
                             <span className="font-semibold text-text-primary">
-                              钓获 {session.catches} 条
-                              {session.casts > 0 && session.mode !== 'assist'
-                                ? ` / 抛竿 ${session.casts} 次`
-                                : session.mode === 'assist' && session.casts > 0
-                                  ? ` / 提竿 ${session.casts} 次`
-                                  : ''}
+                              {session.casts > 0
+                                ? t(session.mode === 'assist' ? 'fishStats.sessionCatchesHooks' : 'fishStats.sessionCatchesCasts', {
+                                    catches: session.catches,
+                                    casts: session.casts,
+                                  })
+                                : t('fishStats.sessionCatches', { catches: session.catches })}
                             </span>
                             {session.status === 'running' && (
                               <span className="mp-pill mp-pill-ok">

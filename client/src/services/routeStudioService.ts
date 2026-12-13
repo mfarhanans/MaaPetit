@@ -11,7 +11,7 @@ import {
 import { computeResourcePaths } from '@/utils/resourcePath';
 import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { buildPiEnvVars } from '@/utils/piEnv';
-import { getInterfaceLangKey } from '@/i18n';
+import i18n, { getInterfaceLangKey } from '@/i18n';
 import { isTauri } from '@/utils/paths';
 import { focusWindow } from '@/utils/windowUtils';
 import { startGlobalCallbackListener, waitForCtrlResult, waitForResResult, waitForTaskResult } from '@/components/connection/callbackCache';
@@ -87,11 +87,11 @@ async function run(status: Status, label: string, entry: string, params: Record<
   let created = false;
   let submitted = false;
   let timer: number | undefined;
-  const check = () => { if (signal.aborted) throw new Error(`${label}已停止`); };
+  const check = () => { if (signal.aborted) throw new Error(i18n.t('studioService.stopped', { label })); };
   try {
-    if (!isTauri()) throw new Error(`请在桌面客户端${label}。`);
+    if (!isTauri()) throw new Error(i18n.t('studioService.desktopOnly', { label }));
     const state = useAppStore.getState();
-    const busy = `请等待当前任务结束后再${label}。`;
+    const busy = i18n.t('studioService.busy', { label });
     if (fishingBusy() || dailyWindowReserved() || state.instances.some((instance) => instance.isRunning)) throw new Error(busy);
     const pi = state.projectInterface;
     const activeInstance = state.instances.find((item) => item.id === state.activeInstanceId);
@@ -103,15 +103,15 @@ async function run(status: Status, label: string, entry: string, params: Record<
       preferredName || activeInstance?.controllerName,
     );
     const resource = pi?.resource[0];
-    if (!pi || !controller || !resource) throw new Error('请先加载项目资源。');
+    if (!pi || !controller || !resource) throw new Error(i18n.t('studioService.noResources'));
     if (requiresUnlockedWorkstation(controller.type) && await maaService.isWorkstationLocked()) {
-      throw new Error(`请解锁桌面后再${label}。`);
+      throw new Error(i18n.t('studioService.unlockDesktop', { label }));
     }
     check();
     release = await reserveDailyWindow();
     check();
     const backend = await maaService.getAllStates();
-    if (!backend) throw new Error('无法读取任务状态。');
+    if (!backend) throw new Error(i18n.t('studioService.noState'));
     if (Object.values(backend.instances).some((item) => item.isRunning)) throw new Error(busy);
     if (!state.maaInitialized) await maaService.init();
     await startGlobalCallbackListener();
@@ -122,14 +122,14 @@ async function run(status: Status, label: string, entry: string, params: Record<
       mode: state.hdrCaptureMode,
       brightness: state.hdrBrightness,
     });
-    if (!connection) throw new Error('请先打开游戏。');
+    if (!connection) throw new Error(i18n.t('studioService.openGameFirst'));
     const ctrlId = await maaService.connectController(INSTANCE_ID, connection.config);
     state.registerCtrlIdName(INSTANCE_ID, ctrlId, connection.deviceName, connection.targetType);
-    if (await waitForCtrlResult(ctrlId) !== 'succeeded') throw new Error('连接游戏窗口失败。');
+    if (await waitForCtrlResult(ctrlId) !== 'succeeded') throw new Error(i18n.t('studioService.connectFailed'));
     check();
     const resources = await maaService.loadResource(INSTANCE_ID, computeResourcePaths(resource, controller, state.basePath));
     const loaded = await Promise.all(resources.map((value) => waitForResResult(value, 60000)));
-    if (!resources.length || loaded.some((result) => result !== 'succeeded')) throw new Error(`${label}资源加载失败。`);
+    if (!resources.length || loaded.some((result) => result !== 'succeeded')) throw new Error(i18n.t('studioService.resourceFailed', { label }));
     check();
     const taskName = `route_${status}`;
     const task: SelectedTask = { id: INSTANCE_ID, taskName, enabled: true, expanded: false, optionValues: {} };
@@ -144,19 +144,19 @@ async function run(status: Status, label: string, entry: string, params: Record<
       pipeline_override: JSON.stringify([...override, { [entry]: { custom_action_param: params } }]) }],
     normalizeAgentConfigs(pi.agent), state.basePath, state.tcpCompatMode, envs, { name: controller.name, type: controller.type });
     ids.forEach((value) => state.registerTaskIdName(value, label));
-    if (ids.length !== 1) throw new Error(`${label}提交失败。`);
+    if (ids.length !== 1) throw new Error(i18n.t('studioService.submitFailed', { label }));
     useRouteStudioStore.setState({ status });
     if (poll) timer = window.setInterval(() => void poll(), 400);
     const outcome = await waitForTaskResult(ids[0], { signal });
     check();
-    if (outcome !== 'succeeded') throw new Error(`${label}未完成，请查看日志。`);
-    if (!poll) toast.success(`${label}完成`);
+    if (outcome !== 'succeeded') throw new Error(i18n.t('studioService.incomplete', { label }));
+    if (!poll) toast.success(i18n.t('studioService.done', { label }));
   } catch (error) {
     if (!signal.aborted) toast.error(String(error instanceof Error ? error.message : error));
   } finally {
     window.clearInterval(timer);
     try {
-      if (submitted && !await stopInstanceTasks(INSTANCE_ID)) toast.error(`${label}尚未停止，请稍后再试。`);
+      if (submitted && !await stopInstanceTasks(INSTANCE_ID)) toast.error(i18n.t('studioService.notStopped', { label }));
       if (created) await maaService.destroyInstance(INSTANCE_ID);
     } catch (error) {
       toast.error(String(error instanceof Error ? error.message : error));
@@ -171,7 +171,7 @@ async function run(status: Status, label: string, entry: string, params: Record<
 export function startRecording(map: string) {
   const since = Date.now()-5000;
   useRouteStudioStore.setState({ finished: null });
-  return session('recording', '录制路线', 'MaaPetit_RouteRecord', { map }, async () => {
+  return session('recording', i18n.t('studioService.labelRecording'), 'MaaPetit_RouteRecord', { map }, async () => {
     const recording = await readRecording(since);
     if (!recording) return;
     useRouteStudioStore.setState({ recording });
@@ -182,7 +182,7 @@ export function startRecording(map: string) {
 }
 
 export function runRoute(path: string, mode: 'full' | 'movement', start: number) {
-  return session('running', mode === 'full' ? '试跑路线' : '试走路线', 'MaaPetit_RouteRun', { file: path, mode, start });
+  return session('running', i18n.t(mode === 'full' ? 'studioService.labelRunFull' : 'studioService.labelRunMove'), 'MaaPetit_RouteRun', { file: path, mode, start });
 }
 
 export function discardRecording() {
