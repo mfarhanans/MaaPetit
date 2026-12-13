@@ -1,14 +1,24 @@
 """Reusable UI state guards, phone navigation, and reward-claim helpers."""
 from __future__ import annotations
 
+import re
 from typing import Sequence
 
+from maapetit.agent.claim_assist import load_resource_bgr
 from maapetit.agent.img_types import Frame
 from .catalog import PHONE_APPS
 from .runtime import FULL_ROI, OCRHit, Runtime
 
-EXIT_DIALOG_KEYWORDS = ("退出游戏", "返回登录", "确定退出", "离开游戏")
-CANCEL_KEYWORDS = ("取消", "继续游戏", "返回")
+# English strings follow the Chinese ones. ASCII keywords match as whole words, case-insensitively.
+EXIT_DIALOG_KEYWORDS = (
+    "退出游戏", "返回登录", "确定退出", "离开游戏",
+    "Exit Game", "Quit Game", "Leave Game", "Return to Login",
+)
+CANCEL_KEYWORDS = ("取消", "继续游戏", "返回", "Cancel", "Continue Game")
+NETWORK_ERROR_KEYWORDS = (
+    "重新连接", "网络异常", "网络波动", "请重新登录",
+    "Reconnect", "Network Error", "Connection Lost", "Log in again",
+)
 POPUP_DISMISS_KEYWORDS = (
     "点击任意处领取奖励",
     "点击任意位置领取奖励",
@@ -32,6 +42,15 @@ POPUP_DISMISS_KEYWORDS = (
     "确认",
     "跳过",
     "关闭",
+    "Tap anywhere to claim",
+    "Tap anywhere to continue",
+    "Tap anywhere to close",
+    "Tap to continue",
+    "Got it",
+    "Confirm",
+    "OK",
+    "Skip",
+    "Close",
 )
 REWARD_CLAIM_KEYWORDS = (
     "一键领取",
@@ -41,8 +60,55 @@ REWARD_CLAIM_KEYWORDS = (
     "领取奖励",
     "领取",
     "签到",
+    "Claim All",
+    "Claim Rewards",
+    "Claim",
+    "Check In",
+)
+# Spend, redirect and make-up sign-in buttons that must never be clicked as a claim or dismiss.
+DANGER_KEYWORDS = (
+    "补签", "购买", "充值", "支付", "续费", "退出",
+    "Make-up", "Makeup", "Buy", "Purchase", "Top Up", "Recharge", "Pay", "Renew",
+)
+CLAIM_FORBID_KEYWORDS = (
+    "补签", "已领取", "已签到", "购买", "前往", "充值",
+    "Make-up", "Makeup", "Claimed", "Checked In", "Buy", "Purchase", "Go to", "Top Up", "Recharge",
+)
+# Popup keywords that mean "click empty space", not "click the button text".
+TAP_ANYWHERE_KEYWORDS = (
+    "点击任意处领取奖励", "点击任意位置领取奖励", "点击任意区域领取奖励", "点击空白处领取奖励",
+    "点击屏幕领取奖励", "点击任意处领取", "点击任意位置领取", "点击任意区域领取", "点击空白处领取",
+    "点击屏幕领取", "点击空白处继续", "点击任意位置继续", "点击任意处继续", "点击任意区域继续",
+    "点击屏幕继续", "点击继续",
+    "Tap anywhere to claim", "Tap anywhere to continue", "Tap anywhere to close", "Tap to continue",
 )
 SAFE_EMPTY_POINT = (640, 680)
+
+# Language-independent cues (templates shipped with the resource pack).
+HUD_TOOL_TAB_ROI = (1175, 570, 90, 60)
+PHONE_DOCK_ROI = (100, 570, 390, 90)
+PHONE_DOCK_TEMPLATES = ("ui/phone_mail.png", "ui/phone_settings.png")
+
+
+def kw_in(keyword: str, text: str) -> bool:
+    """Substring match for Chinese keywords; whole-word, case-insensitive match for ASCII ones."""
+    if keyword.isascii():
+        return re.search(rf"(?<![A-Za-z]){re.escape(keyword)}(?![A-Za-z])", text, re.IGNORECASE) is not None
+    return keyword in text
+
+
+def _template_hit(frame: Frame | None, rel_path: str, roi: tuple[int, int, int, int], threshold: float) -> bool:
+    import cv2
+
+    template = load_resource_bgr(rel_path)
+    if frame is None or template is None or frame.ndim != 3:
+        return False
+    x, y, w, h = roi
+    crop = frame[y : y + h, x : x + w]
+    if crop.shape[0] < template.shape[0] or crop.shape[1] < template.shape[1]:
+        return False
+    _, max_val, _, _ = cv2.minMaxLoc(cv2.matchTemplate(crop, template, cv2.TM_CCOEFF_NORMED))
+    return float(max_val) >= threshold
 
 
 class GameUI:
@@ -51,15 +117,20 @@ class GameUI:
 
     def is_main_hud(self, frame: Frame | None = None) -> bool:
         image = self.runtime.capture() if frame is None else frame
+        if _template_hit(image, "fishing/tool_tab.png", HUD_TOOL_TAB_ROI, 0.75):
+            return True
         detail = self.runtime.context.run_recognition("MaaPetit_MainDetected", image)
         return bool(detail and detail.hit)
 
     def is_phone_open(self, frame: Frame | None = None) -> bool:
-        hits = self.runtime.ocr(frame=frame)
+        image = self.runtime.capture() if frame is None else frame
+        if any(_template_hit(image, tpl, PHONE_DOCK_ROI, 0.78) for tpl in PHONE_DOCK_TEMPLATES):
+            return True
+        hits = self.runtime.ocr(frame=image)
         matched_apps = set()
         for app_id, labels in PHONE_APPS.items():
             for hit in hits:
-                if any(label in hit.text for label in labels):
+                if any(kw_in(label, hit.text) for label in labels):
                     matched_apps.add(app_id)
                     break
         # Phone desktop shows multiple App labels simultaneously.
@@ -67,12 +138,12 @@ class GameUI:
 
     def _dismiss_exit_dialog(self, hits: Sequence[OCRHit]) -> bool:
         joined = "".join(hit.text for hit in hits)
-        if any(kw in joined for kw in ("重新连接", "网络异常", "网络波动", "请重新登录")):
+        if any(kw_in(kw, joined) or kw_in(kw, " ".join(h.text for h in hits)) for kw in NETWORK_ERROR_KEYWORDS):
             return False
-        if any(any(kw in hit.text for kw in EXIT_DIALOG_KEYWORDS) for hit in hits):
+        if any(any(kw_in(kw, hit.text) for kw in EXIT_DIALOG_KEYWORDS) for hit in hits):
             for kw in CANCEL_KEYWORDS:
                 for hit in hits:
-                    if kw in hit.text:
+                    if kw_in(kw, hit.text):
                         self.runtime.click_box(hit.box, post_delay=0.5)
                         return True
             self.runtime.press_key("menu", post_delay=0.5)
@@ -96,28 +167,11 @@ class GameUI:
             clicked = False
             for kw in keywords:
                 for hit in hits:
-                    if kw in hit.text:
+                    if kw_in(kw, hit.text):
                         # Avoid clicking makeup sign-in or destructive buttons.
-                        if any(danger in hit.text for danger in ("补签", "购买", "充值", "支付", "续费", "退出")):
+                        if any(kw_in(danger, hit.text) for danger in DANGER_KEYWORDS):
                             continue
-                        if kw in (
-                            "点击任意处领取奖励",
-                            "点击任意位置领取奖励",
-                            "点击任意区域领取奖励",
-                            "点击空白处领取奖励",
-                            "点击屏幕领取奖励",
-                            "点击任意处领取",
-                            "点击任意位置领取",
-                            "点击任意区域领取",
-                            "点击空白处领取",
-                            "点击屏幕领取",
-                            "点击空白处继续",
-                            "点击任意位置继续",
-                            "点击任意处继续",
-                            "点击任意区域继续",
-                            "点击屏幕继续",
-                            "点击继续",
-                        ):
+                        if kw in TAP_ANYWHERE_KEYWORDS:
                             self.runtime.click(*SAFE_EMPTY_POINT, post_delay=0.55)
                         else:
                             self.runtime.click_box(hit.box, post_delay=0.55)
@@ -163,7 +217,7 @@ class GameUI:
         if self.is_phone_open():
             return True
         # Fallback: click HUD text "手机" if visible.
-        if self.runtime.click_text(("手机",), post_delay=0.8) is not None:
+        if self.runtime.click_text(("手机", "Phone"), post_delay=0.8) is not None:
             if self.is_phone_open():
                 return True
         # Wait briefly in case of animation delay.
@@ -216,7 +270,7 @@ class GameUI:
         keywords: Sequence[str] = REWARD_CLAIM_KEYWORDS,
         roi: Sequence[int] = FULL_ROI,
         max_clicks: int = 8,
-        forbid_keywords: Sequence[str] = ("补签", "已领取", "已签到", "购买", "前往", "充值"),
+        forbid_keywords: Sequence[str] = CLAIM_FORBID_KEYWORDS,
     ) -> int:
         """Repeatedly click visible claim/sign-in buttons and clear reward popups."""
         claimed = 0
@@ -228,9 +282,9 @@ class GameUI:
             target: OCRHit | None = None
             for kw in keywords:
                 for hit in hits:
-                    if kw not in hit.text:
+                    if not kw_in(kw, hit.text):
                         continue
-                    if any(bad in hit.text for bad in forbid_keywords):
+                    if any(kw_in(bad, hit.text) for bad in forbid_keywords):
                         continue
                     target = hit
                     break
