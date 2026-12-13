@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Literal
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.task_control import task_time
 
 
@@ -67,19 +68,19 @@ class FishingStopPolicy:
         if self.custom_enabled:
             parts: list[str] = []
             if self.target_catches > 0:
-                parts.append(f"目标 {self.target_catches} 条")
+                parts.append(tr("stop.note_target", n=self.target_catches))
             if self.max_duration_minutes > 0:
-                parts.append(f"最长 {self.max_duration_minutes} 分钟")
+                parts.append(tr("stop.note_max_minutes", n=self.max_duration_minutes))
             if len(parts) == 2:
-                return f"自定义停止：{' / '.join(parts)}（任一达标即结束）"
+                return tr("stop.note_custom_both", parts=tr("stop.note_parts_sep").join(parts))
             if parts:
-                return f"自定义停止：{parts[0]}"
-            return "自定义停止（未配置有效条件）"
+                return tr("stop.note_custom_one", part=parts[0])
+            return tr("stop.note_custom_none")
         if self.mode == "spot":
-            return f"计划 {self.legacy_max_casts or 20} 竿"
+            return tr("stop.note_casts", n=self.legacy_max_casts or 20)
         if self.legacy_max_catches:
-            return f"目标 {self.legacy_max_catches} 条"
-        return "无限巡逻"
+            return tr("stop.note_target", n=self.legacy_max_catches)
+        return tr("stop.note_endless")
 
 
 def parse_fishing_stop_policy(

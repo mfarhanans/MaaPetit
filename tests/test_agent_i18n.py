@@ -23,7 +23,6 @@ LOG_ARGS = {"log": 0, "notify": 0, "print": 0, "write_message": 0, "diagnostic":
 UNMIGRATED: frozenset[str] = frozenset({
     "action/bazaar_bridge_fishing.py",
     "action/coastal_fishing.py",
-    "action/fishing.py",
     "action/tree_chopping.py",
     "action/tree_chopping_line_route.py",
     "claim_assist.py",
