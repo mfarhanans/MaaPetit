@@ -448,7 +448,7 @@ export const maaService = {
   ): Promise<number> {
     const { projectInterface } = useAppStore.getState();
     if (entry === ROUTE_TEST_ENTRY || isDeveloperTask(projectInterface?.task.find((def) => def.entry === entry))) {
-      throw new Error('开发者任务请在停止当前任务后，通过任务列表启动。');
+      throw new Error(i18n.t('errors.developerTaskFromListOnly'));
     }
     log.info(
       '运行任务, 实例:',
@@ -604,18 +604,18 @@ export const maaService = {
     const hasDeveloperTask = tasks.some((task) => task.entry === ROUTE_TEST_ENTRY ||
       isDeveloperTask(projectInterface?.task.find((def) => def.entry === task.entry)));
     if (hasDeveloperTask && !devMode) {
-      throw new Error('路线测试需要开启设置中的开发模式。');
+      throw new Error(i18n.t('errors.routeTestNeedsDevMode'));
     }
     if (document.documentElement.dataset.maapetitStarting === 'yes')
-      throw new Error('已有任务正在启动，请稍候。');
+      throw new Error(i18n.t('errors.taskAlreadyStarting'));
     document.documentElement.dataset.maapetitStarting = 'yes';
     try {
       const state = await this.getAllStates();
-      if (!state) throw new Error('无法确认任务运行状态，请稍后重试。');
+      if (!state) throw new Error(i18n.t('errors.taskStateUnknown'));
       // pendingTaskIds 保留整轮执行历史，结束/停止后仍可能非空。
       // 是否还在执行以 MaaTaskerRunning 的实时结果为准。
       if (Object.values(state.instances).some(item => item.isRunning))
-        throw new Error('请先停止正在运行的任务组，再启动日常或辅助功能。');
+        throw new Error(i18n.t('errors.stopRunningGroupFirst'));
     const coastalSamplesEnabled =
       !isTelemetryBlockedByBuild(projectInterface) && helpImproveCoastalSamples;
     piEnvs = {
@@ -968,7 +968,7 @@ export const maaService = {
     useCmd: boolean = false,
   ): Promise<number> {
     if (!isTauri()) {
-      throw new Error('此功能仅在 Tauri 环境中可用');
+      throw new Error(i18n.t('errors.tauriOnly'));
     }
     log.info('执行动作:', program, args, '等待:', waitForExit, '使用cmd:', useCmd);
     try {
@@ -1005,7 +1005,7 @@ export const maaService = {
     cancelOnStop = false,
   ): Promise<number> {
     if (!isTauri()) {
-      throw new Error('此功能仅在 Tauri 环境中可用');
+      throw new Error(i18n.t('errors.tauriOnly'));
     }
     log.info('执行预任务:', program, args);
     const exitCode = await invoke<number>('run_pretask', {
