@@ -722,7 +722,7 @@ class FishingAction(CustomAction):
                         record_harvest=record_harvest,
                         dialogue_frame=dialogue_catch_frame,
                         toast_frames=toast_catch_frames,
-                        new_catch_log_suffix="，自动关闭气泡",
+                        new_catch_log_suffix=tr("fishing.suffix_bubble_closed"),
                     )
                     if isinstance(settled, CastCaught):
                         catches += 1

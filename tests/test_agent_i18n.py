@@ -21,7 +21,6 @@ KEY_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
 LOG_ARGS = {"log": 0, "notify": 0, "print": 0, "write_message": 0, "diagnostic": 1}
 # Files that still pass Chinese literals straight to a log call (path relative to agent/).
 UNMIGRATED: frozenset[str] = frozenset({
-    "action/bazaar_bridge_fishing.py",
     "action/coastal_fishing.py",
     "action/tree_chopping.py",
     "action/tree_chopping_line_route.py",
@@ -31,7 +30,6 @@ UNMIGRATED: frozenset[str] = frozenset({
     "daily/modules.py",
     "daily/t1_modules.py",
     "diagnostics.py",
-    "fishing_shared.py",
     "fishing_vision.py",
     "food_vision.py",
     "navigation/beacon_nav.py",
