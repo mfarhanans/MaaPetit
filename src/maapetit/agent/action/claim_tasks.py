@@ -21,7 +21,7 @@ import numpy as np
 from maa.custom_action import CustomAction
 
 from maapetit.agent.fishing_stats import detect_account_key
-from maapetit.agent.i18n import tr
+from maapetit.agent.i18n import current_language, tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.redeem_codes import (
     REDEEM_DEFINITE_TERMINAL_KEYWORDS,
@@ -457,7 +457,7 @@ class ClaimMailAction(CustomAction):
             if runtime.click_text(MAIL_CLAIM_ALL_KEYWORDS, roi=MAIL_CLAIM_ALL_ROI, post_delay=0.8) is None:
                 runtime.click(MAIL_CLAIM_ALL_FALLBACK[0], MAIL_CLAIM_ALL_FALLBACK[1], post_delay=0.8)
             dismiss_reward_popup(runtime, MAIL_HEADER_KEYWORDS, (20, 15, 480, 120))
-            claimed_tabs.append(tab_name)
+            claimed_tabs.append(tab_name if current_language() == "zh_cn" else tab_name_en)
 
             if delete_read:
                 if runtime.click_text(MAIL_DELETE_READ_KEYWORDS, roi=MAIL_DELETE_READ_ROI, post_delay=0.6) is None:
