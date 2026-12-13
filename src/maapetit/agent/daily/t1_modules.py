@@ -26,14 +26,35 @@ from .catalog import (
     route_for_daily_mission,
 )
 from .clock import DAILY_RESET_HOUR, server_now
+from .keywords import (
+    BAZAAR_ARRIVED, BAZAAR_ARRIVED_GUESS, BAZAAR_BULLETIN, BAZAAR_BULLETIN_GUESS, BAZAAR_CHAT,
+    BAZAAR_CLAIM, BAZAAR_CLAIM_GUESS, BAZAAR_TELEPORT, BAZAAR_TELEPORT_GUESS, BAZAAR_WHEEL,
+    BAZAAR_WHEEL_START, CONFIRM, CONFIRM_GUESS, CROP_MARKET_CAP, CROP_MARKET_CAP_GUESS,
+    CROP_MARKET_ENTRY, CROP_MARKET_ENTRY_GUESS, CROP_MARKET_TALK, CROP_MARKET_TALK_GUESS,
+    CROP_MARKET_TELEPORT, CROP_MARKET_TELEPORT_GUESS, CROP_NAMES_GUESS, CROP_SELL, CROP_SELL_GUESS,
+    FOOTPRINT_ALIASES, FORBID_EN, LUCA_NOT_READY, LUCA_NOT_READY_GUESS, LUCA_PROMPT,
+    LUCA_PROMPT_GUESS, LUCA_WATER, LUCA_WATER_GUESS, MAP_TELEPORT_CONFIRM, MAP_TELEPORT_CONFIRM_GUESS,
+    NPC_CHAT, NPC_CHAT_AVAILABLE, NPC_CHAT_AVAILABLE_GUESS, NPC_CHAT_GUESS, NPC_GIFT_BUTTON,
+    NPC_GIFT_LIMIT, NPC_GIFT_SEND, REBEL_AFTER_TALK, REBEL_AFTER_TALK_GUESS, REBEL_CONFIRM,
+    REBEL_CONFIRM_GUESS, REBEL_LIMIT, REBEL_LIMIT_GUESS, REBEL_LIMIT_ZERO, REBEL_LIMIT_ZERO_GUESS,
+    REBEL_OPEN, REBEL_OPEN_GUESS, REBEL_PRESENT, REBEL_PRESENT_GUESS, REBEL_TELEPORT,
+    REBEL_TELEPORT_GUESS, SCARECROW_ENABLE, SCARECROW_ENABLE_GUESS, SCARECROW_HARVEST,
+    SCARECROW_HARVEST_GUESS, SCARECROW_PANEL, SCARECROW_PANEL_GUESS, SCARECROW_PROMPT,
+    SCARECROW_PROMPT_GUESS, SCARECROW_WATER, SCARECROW_WATER_GUESS, SHUTTER, SHUTTER_GUESS,
+    STAR_ACCEPT, STAR_ACCEPT_GUESS, STAR_CLAIM, STAR_CLAIM_GUESS, STAR_FORBID, STAR_FORBID_GUESS,
+    STAR_LIMIT, STAR_LIMIT_GUESS, STAR_LOCAL_TAB, STAR_LOCAL_TAB_GUESS, kw_in,
+)
 from .runtime import OCRHit, Runtime
+from .ui import click_kw, find_kw
 
 _PERCENT_RE = re.compile(r"([+-]?\d{2,3})\s*%")
 
 
-def _extract_ratio_near_crop(hits: Sequence[OCRHit], crop_name: str) -> int | None:
+def _extract_ratio_near_crop(
+    hits: Sequence[OCRHit], crop_name: str, aliases: Sequence[str] = ()
+) -> int | None:
     """Find percentage price ratio (e.g., '180%' or '+60%' -> 160%) near a crop label."""
-    crop_hit = next((h for h in hits if crop_name in h.text), None)
+    crop_hit = next((h for h in hits if crop_name in h.text or any(kw_in(a, h.text) for a in aliases)), None)
     if crop_hit is None:
         return None
     # First check inline percentage inside the same OCR line.
@@ -66,11 +87,11 @@ def _try_map_teleport(runtime: Runtime, targets: tuple[str, ...]) -> bool:
     """Open map and attempt to teleport to one of the named landmarks."""
     if not runtime.ui.open_phone_app("map", extra_aliases=("地图",)):
         runtime.press_key("map", post_delay=0.9)
-    hit = runtime.click_text(targets, post_delay=0.8)
+    hit = click_kw(runtime, targets, post_delay=0.8)
     if hit is None:
         runtime.ui.close_page(1)
         return False
-    confirm = runtime.click_text(("传送", "前往", "出发", "确认", "确定"), post_delay=2.5)
+    confirm = click_kw(runtime, MAP_TELEPORT_CONFIRM + MAP_TELEPORT_CONFIRM_GUESS, post_delay=2.5)
     if confirm is not None:
         runtime.ui.dismiss_popups(max_attempts=2)
         return True
@@ -84,7 +105,7 @@ def run_star_express(runtime: Runtime, config: dict[str, Any]) -> ModuleResult:
     include_universe = bool(config.get("star_express_include_universe", False))
     runtime.log(f"【星订单】打开星订单，检查配送评价与本星可接订单（上限 {max_orders} 单）……")
 
-    if not runtime.ui.open_phone_app("star_express", extra_aliases=("星订单",)):
+    if not runtime.ui.open_phone_app("star_express", extra_aliases=("星订单", "StarDash")):
         runtime.diagnostic("star_express_entry", "未能打开星订单 App")
         return ModuleResult("星订单接单", "not_found", "未识别到「星订单」入口")
 
@@ -95,18 +116,18 @@ def run_star_express(runtime: Runtime, config: dict[str, Any]) -> ModuleResult:
     try:
         # Claim any pending daily rating or rider level-up rewards first.
         claimed += runtime.ui.claim_visible_rewards(
-            keywords=("领取", "一键领取", "查看评价", "确认"),
+            keywords=STAR_CLAIM + STAR_CLAIM_GUESS,
             max_clicks=3,
-            forbid_keywords=("刷新", "放弃", "取消", "购买"),
+            forbid_keywords=STAR_FORBID + STAR_FORBID_GUESS,
         )
 
         # Ensure we are on 本星订单 tab by default (safer & zero StarSea travel required).
         if not include_universe:
-            runtime.click_text(("本星订单", "本星"), roi=(0, 0, 1280, 200), post_delay=0.6)
+            click_kw(runtime, STAR_LOCAL_TAB + STAR_LOCAL_TAB_GUESS, roi=(0, 0, 1280, 200), post_delay=0.6)
 
         frame = runtime.capture()
         hits = runtime.ocr(frame=frame)
-        if any("今日接单次数已达上限" in h.text or "已全部送达" in h.text for h in hits):
+        if any(kw_in(kw, h.text) for h in hits for kw in STAR_LIMIT[:2] + STAR_LIMIT_GUESS):
             return ModuleResult("星订单接单", "done", "今日星订单已达接单上限或全部送达")
 
         for npc in STAR_EXPRESS_NPCS:
@@ -117,8 +138,9 @@ def run_star_express(runtime: Runtime, config: dict[str, Any]) -> ModuleResult:
         for _ in range(max_orders):
             if runtime.stopped:
                 break
-            hit = runtime.click_text(
-                ("立即配送", "开始配送", "接单", "接取订单", "接取"),
+            hit = click_kw(
+                runtime,
+                STAR_ACCEPT + STAR_ACCEPT_GUESS,
                 roi=(120, 140, 1080, 540),
                 post_delay=0.8,
             )
@@ -127,7 +149,7 @@ def run_star_express(runtime: Runtime, config: dict[str, Any]) -> ModuleResult:
             accepted += 1
             runtime.ui.dismiss_popups(max_attempts=2)
             # Re-check whether daily limit is reached.
-            if runtime.find_text(("今日接单次数已达上限", "已达上限")) is not None:
+            if find_kw(runtime, STAR_LIMIT[:1] + STAR_LIMIT[2:] + STAR_LIMIT_GUESS) is not None:
                 break
     finally:
         runtime.ui.ensure_main_hud(max_escapes=4)
@@ -150,12 +172,13 @@ def run_crop_market(runtime: Runtime, config: dict[str, Any]) -> ModuleResult:
     runtime.log(f"【格连菜市】当前时段 {window_label}，策略：{mode_text}（每日上限 {CROP_MARKET_DAILY_LIMIT}）……")
 
     # Try opening GeLian Market directly if already nearby, otherwise teleport via Map.
-    opened = runtime.click_text(("格连菜市", "今日菜市", "菜市"), post_delay=0.8) is not None
+    market_entry = CROP_MARKET_ENTRY + CROP_MARKET_ENTRY_GUESS
+    opened = click_kw(runtime, market_entry, post_delay=0.8) is not None
     if not opened:
-        if _try_map_teleport(runtime, ("格连商店", "格连菜市", "格连")):
-            if runtime.find_text(("格连", "菜市", "交谈", "对话")) is not None:
+        if _try_map_teleport(runtime, CROP_MARKET_TELEPORT + CROP_MARKET_TELEPORT_GUESS):
+            if find_kw(runtime, CROP_MARKET_TALK + CROP_MARKET_TALK_GUESS) is not None:
                 runtime.press_key("interact", post_delay=0.9)
-            opened = runtime.click_text(("格连菜市", "今日菜市", "菜市"), post_delay=0.8) is not None
+            opened = click_kw(runtime, market_entry, post_delay=0.8) is not None
 
     if not opened:
         return ModuleResult(
@@ -170,20 +193,21 @@ def run_crop_market(runtime: Runtime, config: dict[str, Any]) -> ModuleResult:
     try:
         frame = runtime.capture()
         hits = runtime.ocr(frame=frame)
-        if any("已达到今日售卖上限" in h.text or "收购次数已达上限" in h.text for h in hits):
+        if any(kw_in(kw, h.text) for h in hits for kw in CROP_MARKET_CAP + CROP_MARKET_CAP_GUESS):
             return ModuleResult("格连菜市查价/出货", "done", "今日格连菜市收购次数已达上限")
 
         for crop_name in CROP_MARKET_CROPS:
-            ratio = _extract_ratio_near_crop(hits, crop_name)
+            aliases = CROP_NAMES_GUESS.get(crop_name, ())
+            ratio = _extract_ratio_near_crop(hits, crop_name, aliases)
             if ratio is None:
                 continue
             observed_prices.append(f"{crop_name}:{ratio}%")
             if min_ratio > 0 and ratio >= min_ratio and not runtime.stopped:
-                crop_hit = runtime.click_text((crop_name,), post_delay=0.6)
+                crop_hit = click_kw(runtime, (crop_name, *aliases), post_delay=0.6)
                 if crop_hit is None:
                     continue
-                if runtime.click_text(("全部出售", "一键出售", "出售", "卖出"), post_delay=0.7) is not None:
-                    runtime.click_text(("确认", "确定"), post_delay=0.6)
+                if click_kw(runtime, CROP_SELL + CROP_SELL_GUESS, post_delay=0.7) is not None:
+                    click_kw(runtime, CONFIRM + CONFIRM_GUESS, post_delay=0.6)
                     runtime.ui.dismiss_popups(max_attempts=2)
                     sold_count += 1
     finally:
@@ -201,8 +225,8 @@ def run_scarecrow_delegation(runtime: Runtime, config: dict[str, Any]) -> Module
     runtime.log("【守耕稻草人】检查稻草人田地管理面板与云果委托浇水……")
 
     opened = False
-    if runtime.find_text(("守耕稻草人", "田地管理", "作物园管理", "稻草人")) is not None:
-        if runtime.click_text(("田地管理", "作物园管理"), post_delay=0.8) is not None:
+    if find_kw(runtime, SCARECROW_PROMPT + SCARECROW_PROMPT_GUESS) is not None:
+        if click_kw(runtime, SCARECROW_PANEL + SCARECROW_PANEL_GUESS, post_delay=0.8) is not None:
             opened = True
         else:
             runtime.press_key("interact", post_delay=0.9)
@@ -219,15 +243,15 @@ def run_scarecrow_delegation(runtime: Runtime, config: dict[str, Any]) -> Module
     try:
         # Delegate watering to YunGuo (云果) or claim harvest box.
         for target_kw in (
-            ("邀请云果", "请云果帮忙", "委托浇水", "一键浇水", "协助浇水"),
-            ("启用作物园",),
-            ("一键收获", "收取", "领取"),
+            SCARECROW_WATER + SCARECROW_WATER_GUESS,
+            SCARECROW_ENABLE + SCARECROW_ENABLE_GUESS,
+            SCARECROW_HARVEST + SCARECROW_HARVEST_GUESS,
         ):
             if runtime.stopped:
                 break
-            if runtime.click_text(target_kw, post_delay=0.8) is not None:
+            if click_kw(runtime, target_kw, post_delay=0.8) is not None:
                 actions += 1
-                runtime.click_text(("确认", "确定"), post_delay=0.6)
+                click_kw(runtime, CONFIRM + CONFIRM_GUESS, post_delay=0.6)
                 runtime.ui.dismiss_popups(max_attempts=2)
     finally:
         runtime.ui.ensure_main_hud(max_escapes=4)
@@ -240,9 +264,9 @@ def run_galactic_bazaar(runtime: Runtime, config: dict[str, Any]) -> ModuleResul
     auto_chat = bool(config.get("bazaar_auto_chat", False))
     runtime.log("【星空街市】前往星空街市，完成落地签到与每日交游检查……")
 
-    arrived = runtime.find_text(("星空街市", "每日交游", "街乐果冻")) is not None
+    arrived = find_kw(runtime, BAZAAR_ARRIVED + BAZAAR_ARRIVED_GUESS) is not None
     if not arrived:
-        arrived = _try_map_teleport(runtime, ("星空街市", "街市"))
+        arrived = _try_map_teleport(runtime, BAZAAR_TELEPORT + BAZAAR_TELEPORT_GUESS)
 
     if not arrived:
         return ModuleResult(
@@ -258,17 +282,19 @@ def run_galactic_bazaar(runtime: Runtime, config: dict[str, Any]) -> ModuleResul
         runtime.ui.dismiss_popups(max_attempts=2)
 
         # Open 每日交游 bulletin if HUD button is visible & claim completed Jelly rewards.
-        if runtime.click_text(("每日交游", "公告栏"), post_delay=0.8) is not None:
+        bulletin = BAZAAR_BULLETIN + BAZAAR_BULLETIN_GUESS
+        if click_kw(runtime, bulletin, post_delay=0.8) is not None:
             claimed += runtime.ui.claim_visible_rewards(
-                keywords=("一键领取", "全部领取", "领取"),
+                keywords=BAZAAR_CLAIM + BAZAAR_CLAIM_GUESS,
                 max_clicks=6,
-                forbid_keywords=("已领取", "前往", "购买"),
+                forbid_keywords=("已领取", "前往", "购买") + FORBID_EN,
             )
             runtime.ui.close_page(1)
 
+        # Chinese-only on purpose: the wheel is gacha-adjacent (keywords.BAZAAR_WHEEL has no English).
         # Check if XiWei's Fortune Wheel interaction is directly available.
-        if runtime.click_text(("礼帽魔术大转盘", "星空转转盘", "转转盘"), post_delay=0.9) is not None:
-            if runtime.click_text(("免费", "转一次", "开始", "抽奖"), post_delay=1.5) is not None:
+        if runtime.click_text(BAZAAR_WHEEL, post_delay=0.9) is not None:
+            if runtime.click_text(BAZAAR_WHEEL_START, post_delay=1.5) is not None:
                 actions += 1
                 runtime.ui.dismiss_popups(max_attempts=3)
             runtime.ui.close_page(1)
@@ -276,12 +302,12 @@ def run_galactic_bazaar(runtime: Runtime, config: dict[str, Any]) -> ModuleResul
         # Optional: send one quick emote/chat line for id=304/305 if explicitly enabled.
         if auto_chat and not runtime.stopped:
             runtime.press_key("chat", post_delay=0.6)
-            if runtime.click_text(("我在", "打招呼", "发送"), post_delay=0.6) is not None:
+            if runtime.click_text(BAZAAR_CHAT, post_delay=0.6) is not None:
                 actions += 1
             runtime.ui.close_page(1)
 
         # Final sweep of 每日交游 rewards after actions.
-        if runtime.click_text(("每日交游", "公告栏"), post_delay=0.8) is not None:
+        if click_kw(runtime, bulletin, post_delay=0.8) is not None:
             claimed += runtime.ui.claim_visible_rewards(max_clicks=6)
             runtime.ui.close_page(1)
     finally:
@@ -293,11 +319,11 @@ def run_galactic_bazaar(runtime: Runtime, config: dict[str, Any]) -> ModuleResul
 
 def _perform_quick_photo(runtime: Runtime) -> bool:
     """Complete A-tier daily mission 摄影达人 (id=12073): open camera, take 1 photo, exit."""
-    if not runtime.ui.open_phone_app("camera", extra_aliases=("相机",)):
+    if not runtime.ui.open_phone_app("camera", extra_aliases=("相机", "Camera")):
         runtime.press_key("camera", post_delay=0.8)
     runtime.sleep(0.5)
     # Trigger shutter via OCR button or Space key.
-    if runtime.click_text(("拍照", "拍摄", "快门"), post_delay=0.9) is None:
+    if click_kw(runtime, SHUTTER + SHUTTER_GUESS, post_delay=0.9) is None:
         runtime.press_key("skip", post_delay=0.9)
     runtime.ui.dismiss_popups(max_attempts=2)
     runtime.ui.ensure_main_hud(max_escapes=4)
@@ -308,7 +334,7 @@ def run_footprint_router(runtime: Runtime, config: dict[str, Any]) -> ModuleResu
     """Inspect today's 4 rotating daily footprint missions, dispatch auto-completable ones, and claim."""
     del config
     runtime.log("【络米足迹路由】扫描今日 4 个每日足迹轮替任务并自动分发可执行项……")
-    if not runtime.ui.open_phone_app("lemi_footprints", extra_aliases=("络米足迹", "每日足迹")):
+    if not runtime.ui.open_phone_app("lemi_footprints", extra_aliases=FOOTPRINT_ALIASES):
         return ModuleResult("每日足迹智能路由", "not_found", "未识别到「络米足迹」入口")
 
     detected: list[tuple[str, str, str | None]] = []
@@ -347,7 +373,7 @@ def run_footprint_router(runtime: Runtime, config: dict[str, Any]) -> ModuleResu
 
     # Return to LeMiAchievePage to claim newly completed rewards & 1500/3500/5000 ring chests.
     claimed = 0
-    if dispatched and runtime.ui.open_phone_app("lemi_footprints", extra_aliases=("络米足迹", "每日足迹")):
+    if dispatched and runtime.ui.open_phone_app("lemi_footprints", extra_aliases=FOOTPRINT_ALIASES):
         try:
             claimed += runtime.ui.claim_visible_rewards(max_clicks=6)
         finally:
@@ -362,11 +388,11 @@ def run_rebel_open_stone(runtime: Runtime, config: dict[str, Any]) -> ModuleResu
     del config
     runtime.log(f"【热贝尔开石】尝试前往热贝尔处执行每日开石（每日上限 {REBEL_OPEN_STONE_DAILY_LIMIT} 块）……")
 
-    near_rebel = runtime.find_text(("热贝尔", "开石", "猜石")) is not None
+    near_rebel = find_kw(runtime, REBEL_PRESENT + REBEL_PRESENT_GUESS) is not None
     if not near_rebel:
-        if _try_map_teleport(runtime, ("热贝尔的家", "热贝尔家", "热贝尔")):
+        if _try_map_teleport(runtime, REBEL_TELEPORT + REBEL_TELEPORT_GUESS):
             runtime.press_key("interact", post_delay=0.9)
-            near_rebel = runtime.find_text(("开石", "热贝尔", "聊一聊")) is not None
+            near_rebel = find_kw(runtime, REBEL_AFTER_TALK + REBEL_AFTER_TALK_GUESS) is not None
 
     if not near_rebel:
         return ModuleResult(
@@ -380,13 +406,13 @@ def run_rebel_open_stone(runtime: Runtime, config: dict[str, Any]) -> ModuleResu
         for _ in range(REBEL_OPEN_STONE_DAILY_LIMIT):
             if runtime.stopped:
                 break
-            if runtime.find_text(("今日可开石次数", "已达上限", "明天再来")) is not None:
-                if runtime.find_text(("0/3", "已达上限", "明天再来")) is not None:
+            if find_kw(runtime, REBEL_LIMIT + REBEL_LIMIT_GUESS) is not None:
+                if find_kw(runtime, REBEL_LIMIT_ZERO + REBEL_LIMIT_ZERO_GUESS) is not None:
                     break
-            if runtime.click_text(("开石", "开始开石"), post_delay=0.9) is None:
+            if click_kw(runtime, REBEL_OPEN + REBEL_OPEN_GUESS, post_delay=0.9) is None:
                 break
             # Confirm stone selection if a confirmation dialog appears.
-            runtime.click_text(("确认", "确定", "打开"), post_delay=1.0)
+            click_kw(runtime, REBEL_CONFIRM + REBEL_CONFIRM_GUESS, post_delay=1.0)
             runtime.ui.dismiss_popups(max_attempts=3)
             opened_count += 1
     finally:
@@ -403,7 +429,9 @@ def run_npc_daily_social(runtime: Runtime, config: dict[str, Any]) -> ModuleResu
     frame = runtime.capture()
     hits = runtime.ocr(frame=frame)
     current_npc = next((name for name in NPC_GIFT_PREFERENCES if any(name in h.text for h in hits)), None)
-    chat_available = any(any(kw in h.text for kw in ("聊一聊", "闲聊", "交谈", "送礼", "赠礼")) for h in hits)
+    chat_available = any(
+        any(kw_in(kw, h.text) for kw in NPC_CHAT_AVAILABLE + NPC_CHAT_AVAILABLE_GUESS) for h in hits
+    )
 
     if not chat_available and current_npc is None:
         return ModuleResult(
@@ -414,19 +442,20 @@ def run_npc_daily_social(runtime: Runtime, config: dict[str, Any]) -> ModuleResu
 
     actions = 0
     try:
-        if runtime.click_text(("聊一聊", "闲聊"), post_delay=0.9) is not None:
+        if click_kw(runtime, NPC_CHAT + NPC_CHAT_GUESS, post_delay=0.9) is not None:
             actions += 1
             runtime.ui.dismiss_popups(max_attempts=5)
 
         if allow_gift and not runtime.stopped:
-            if runtime.click_text(("送礼", "赠礼", "赠送礼物"), post_delay=0.8) is not None:
-                if runtime.find_text(("今日送礼次数已达上限", "已达上限")) is None:
+            # Gifting stays Chinese-only until English neighbor names and gift tags are known.
+            if runtime.click_text(NPC_GIFT_BUTTON, post_delay=0.8) is not None:
+                if runtime.find_text(NPC_GIFT_LIMIT) is None:
                     prefs = NPC_GIFT_PREFERENCES.get(current_npc or "", {"like": (), "dislike": ()})
                     liked = prefs.get("like", ())
                     disliked = prefs.get("dislike", ())
                     chosen = runtime.click_text(liked, post_delay=0.6) if liked else None
                     if chosen is not None and not any(bad in chosen.text for bad in disliked):
-                        if runtime.click_text(("赠送", "送出", "确认", "确定"), post_delay=0.8) is not None:
+                        if runtime.click_text(NPC_GIFT_SEND, post_delay=0.8) is not None:
                             actions += 1
                             runtime.ui.dismiss_popups(max_attempts=3)
     finally:
@@ -441,7 +470,7 @@ def run_luca_tree_check(runtime: Runtime, config: dict[str, Any]) -> ModuleResul
     del config
     runtime.log("【露卡树】检查露卡瓶与露卡树浇灌提示……")
 
-    if runtime.find_text(("浇灌露卡树", "露卡树", "浇灌")) is None:
+    if find_kw(runtime, LUCA_PROMPT + LUCA_PROMPT_GUESS) is None:
         return ModuleResult(
             "露卡树浇灌检查",
             "skipped",
@@ -450,9 +479,9 @@ def run_luca_tree_check(runtime: Runtime, config: dict[str, Any]) -> ModuleResul
 
     actions = 0
     try:
-        if runtime.click_text(("浇灌露卡树", "浇灌"), post_delay=1.2) is None:
+        if click_kw(runtime, LUCA_WATER + LUCA_WATER_GUESS, post_delay=1.2) is None:
             runtime.press_key("interact", post_delay=1.2)
-        if runtime.find_text(("无法升级露卡树", "不足", "没有露卡")) is not None:
+        if find_kw(runtime, LUCA_NOT_READY + LUCA_NOT_READY_GUESS) is not None:
             runtime.ui.dismiss_popups(max_attempts=2)
             return ModuleResult("露卡树浇灌检查", "done", "露卡瓶尚未攒满，本次无需浇灌")
         actions += 1
