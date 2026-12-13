@@ -41,6 +41,7 @@ from maapetit.agent.cooking_vision import (
 )
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.diagnostics import save_image
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.registration import agent_action
 from maapetit.agent.task_control import task_time
@@ -69,18 +70,26 @@ QUANTITY_MAX_PLUS_CLICKS = 6
 QUANTITY_PLUS_CLICK_DELAY_SEC = 0.12
 DEFAULT_MIRACLE_FEAST_SCREENSHOT_DIR = Path("config/cooking_screenshots/miracle_feast")
 
-_QUALITY_SHORT_LABEL: dict[str, str] = {
-    "white": "仅白色（普通）",
-    "blue": "蓝色及以下",
-    "purple": "紫色及以下",
-    "gold": "金色及以下",
+# Catalog keys (see agent.i18n) of the quality scope names shown in the log.
+_QUALITY_SHORT_KEY: dict[str, str] = {
+    "white": "cooking.scope_short_white",
+    "blue": "cooking.scope_short_blue",
+    "purple": "cooking.scope_short_purple",
+    "gold": "cooking.scope_short_gold",
 }
 
-_QUALITY_DETAIL_LABEL: dict[str, str] = {
-    "white": "仅普通（白色）",
-    "blue": "普通/蓝色",
-    "purple": "普通/蓝/紫色",
-    "gold": "普通/蓝/紫/金色",
+_QUALITY_DETAIL_KEY: dict[str, str] = {
+    "white": "cooking.scope_detail_white",
+    "blue": "cooking.scope_detail_blue",
+    "purple": "cooking.scope_detail_purple",
+    "gold": "cooking.scope_detail_gold",
+}
+
+_QUALITY_DESC_KEY: dict[str, str] = {
+    "white": "cooking.quality_white",
+    "blue": "cooking.quality_blue",
+    "purple": "cooking.quality_purple",
+    "gold": "cooking.quality_gold",
 }
 
 
@@ -97,16 +106,16 @@ class AutoCookResult:
 
 def _slot_block_message(reason: str, max_quality: str = DEFAULT_COOK_MAX_QUALITY) -> str:
     tier = normalize_cook_max_quality(max_quality)
-    scope_short = _QUALITY_SHORT_LABEL[tier]
-    scope_detail = _QUALITY_DETAIL_LABEL[tier]
+    scope_short = tr(_QUALITY_SHORT_KEY[tier])
+    scope_detail = tr(_QUALITY_DETAIL_KEY[tier])
     messages = {
-        "blue_slot": f"检测到蓝色（优质）食材已进入右侧槽位，超出所选品质范围（{scope_short}），已自动停机。",
-        "purple_slot": f"检测到紫色（特优）食材已进入右侧槽位，超出所选品质范围（{scope_short}），已自动停机。",
-        "gold_slot": f"检测到金色（顶级）食材已进入右侧槽位，超出所选品质范围（{scope_short}），已自动停机。",
-        "no_slots": "未检测到右侧食材槽位，已自动停机。",
-        "unknown_slot": f"右侧食材槽位底色未能确认为允许的品质（{scope_detail}，可能材料不足或槽位遮挡），已自动停机。",
+        "blue_slot": tr("cooking.slot_blue", scope=scope_short),
+        "purple_slot": tr("cooking.slot_purple", scope=scope_short),
+        "gold_slot": tr("cooking.slot_gold", scope=scope_short),
+        "no_slots": tr("cooking.slot_none"),
+        "unknown_slot": tr("cooking.slot_unknown", scope=scope_detail),
     }
-    return messages.get(reason, f"右侧食材槽位未通过品质校验（{scope_short}），已自动停机。")
+    return messages.get(reason) or tr("cooking.slot_rejected", scope=scope_short)
 
 
 def _dismiss_hq_warning(
@@ -173,7 +182,7 @@ class _MiracleFeastScreenshot:
             hit = runtime.find_text(r"奇\s*[迹跡蹟]\s*的\s*盛\s*宴", frame=frame, regex=True)
         except Exception as exc:
             self.handled = True
-            runtime.log(f"本轮奇迹盛宴 OCR 不可用，继续烹饪（{type(exc).__name__}）。")
+            runtime.log(tr("cooking.feast_ocr_unavailable", error_type=type(exc).__name__))
             return False
         if hit is None or runtime.stopped:
             return False
@@ -189,9 +198,9 @@ class _MiracleFeastScreenshot:
         try:
             save_image(path, screenshot, full_frame=self.mask_uid)
         except Exception as exc:
-            runtime.log(f"奇迹盛宴截图保存失败，继续烹饪（{type(exc).__name__}）。")
+            runtime.log(tr("cooking.feast_save_failed", error_type=type(exc).__name__))
         else:
-            runtime.log(f"已保存奇迹盛宴截图：{path.name}")
+            runtime.log(tr("cooking.feast_saved", name=path.name))
         return True
 
 
@@ -217,7 +226,7 @@ def run_auto_cook_loop(
 ) -> AutoCookResult:
     """Execute the auto-cooking state machine on an active `Runtime`."""
     if not vision.auto_cook_ready:
-        runtime.log("缺少自动做菜识别模板（resource/image/exploration/cook_*.png），任务无法启动。")
+        runtime.log(tr("cooking.missing_templates"))
         return AutoCookResult(False, 0, "missing_templates", 0, 0)
 
     tier = normalize_cook_max_quality(max_quality)
@@ -229,17 +238,10 @@ def run_auto_cook_loop(
     esc_presses = 0
     quantity_clicks = 0
     stop_reason = ""
-    limit_desc = f"上限 {max_rounds} 轮" if max_rounds > 0 else "不限轮数"
-    batch_desc = "每轮自动拉满数量" if auto_max_batch else "保持当前数量"
-    if tier == "white":
-        quality_desc = "品质范围：仅白色（普通）（仅普通放行，遇蓝/紫/金槽位或高品质弹窗自动取消并停机）"
-    elif tier == "blue":
-        quality_desc = "品质范围：蓝色及以下（普通/蓝色放行，高品质弹窗自动取消并停机）"
-    elif tier == "purple":
-        quality_desc = "品质范围：紫色及以下（普通/蓝/紫色放行并自动确认高品质弹窗，遇金色槽位停机）"
-    else:
-        quality_desc = "品质范围：金色及以下（全部品质放行并自动确认高品质弹窗）"
-    runtime.log(f"自动做菜已启动（{limit_desc}；{batch_desc}；{quality_desc}）。")
+    limit_desc = tr("cooking.limit_rounds", max_rounds=max_rounds) if max_rounds > 0 else tr("cooking.limit_unlimited")
+    batch_desc = tr("cooking.batch_max") if auto_max_batch else tr("cooking.batch_keep")
+    quality_desc = tr(_QUALITY_DESC_KEY[tier])
+    runtime.log(tr("cooking.started", limit_desc=limit_desc, batch_desc=batch_desc, quality_desc=quality_desc))
 
     # Wait briefly for the cooking screen (or clear a leftover cutscene/reward if started mid-cook).
     start_deadline = task_time.monotonic() + max(0.2, start_wait_sec)
@@ -257,7 +259,7 @@ def run_auto_cook_loop(
         hq = vision.detect_high_quality_warning(frame, allow_structural_fallback=False)
         if hq is not None:
             hq_cancels += 1
-            runtime.log("当前已弹出高品质食材确认提醒，正在点击「取消」并安全停机。")
+            runtime.log(tr("cooking.hq_prompt_cancel"))
             _dismiss_hq_warning(runtime, vision, hq.cancel_point)
             return AutoCookResult(True, rounds, "hq_warning_modal", hq_cancels, esc_presses)
 
@@ -297,14 +299,14 @@ def run_auto_cook_loop(
             continue
 
         if now >= start_deadline:
-            runtime.log("未检测到烹饪界面与「开始烹饪」按钮，请先在灶台打开烹饪界面并选好菜谱后再启动。")
+            runtime.log(tr("cooking.no_cook_ui"))
             return AutoCookResult(False, rounds, "cooking_ui_not_found", hq_cancels, esc_presses)
         runtime.sleep(poll_sec)
 
     while not runtime.stopped:
         if max_rounds > 0 and rounds >= max_rounds:
             stop_reason = "max_rounds_reached"
-            runtime.log(f"已完成设定的 {rounds} 轮自动做菜，任务安全结束。")
+            runtime.log(tr("cooking.rounds_done", rounds=rounds))
             break
 
         # ---- Layer 1: Two-frame settled normal-only slot check ----
@@ -312,7 +314,7 @@ def run_auto_cook_loop(
         hq1 = vision.detect_high_quality_warning(frame1, allow_structural_fallback=False)
         if hq1 is not None:
             hq_cancels += 1
-            runtime.log("检测到高品质食材确认弹窗，正在点击「取消」并安全停机。")
+            runtime.log(tr("cooking.hq_dialog_cancel"))
             _dismiss_hq_warning(runtime, vision, hq1.cancel_point)
             stop_reason = "hq_warning_modal"
             break
@@ -328,14 +330,14 @@ def run_auto_cook_loop(
             hq1_retry = vision.detect_high_quality_warning(frame1, allow_structural_fallback=False)
             if hq1_retry is not None:
                 hq_cancels += 1
-                runtime.log("检测到高品质食材确认弹窗，正在点击「取消」并安全停机。")
+                runtime.log(tr("cooking.hq_dialog_cancel"))
                 _dismiss_hq_warning(runtime, vision, hq1_retry.cancel_point)
                 stop_reason = "hq_warning_modal"
                 break
             btn1 = vision.detect_cook_button(frame1)
         if btn1 is None:
             stop_reason = "cooking_ui_closed"
-            runtime.log(f"烹饪界面已关闭或离开（已完成 {rounds} 轮），自动做菜安全停止。")
+            runtime.log(tr("cooking.ui_closed", rounds=rounds))
             break
         if not btn1.enabled and btn1.dimmed:
             # Allow one brief settle retry in case the previous reward overlay is still fading out.
@@ -347,18 +349,18 @@ def run_auto_cook_loop(
             hq1_dim = vision.detect_high_quality_warning(frame1, allow_structural_fallback=False)
             if hq1_dim is not None:
                 hq_cancels += 1
-                runtime.log("检测到高品质食材确认弹窗，正在点击「取消」并安全停机。")
+                runtime.log(tr("cooking.hq_dialog_cancel"))
                 _dismiss_hq_warning(runtime, vision, hq1_dim.cancel_point)
                 stop_reason = "hq_warning_modal"
                 break
             btn1 = vision.detect_cook_button(frame1)
             if btn1 is None:
                 stop_reason = "cooking_ui_closed"
-                runtime.log(f"烹饪界面已关闭或离开（已完成 {rounds} 轮），自动做菜安全停止。")
+                runtime.log(tr("cooking.ui_closed", rounds=rounds))
                 break
         if not btn1.enabled:
             stop_reason = "ingredients_exhausted"
-            runtime.log(f"「开始烹饪」按钮当前不可用（材料已耗尽或未满足配方，共完成 {rounds} 轮），自动做菜安全停止。")
+            runtime.log(tr("cooking.button_disabled_materials", rounds=rounds))
             break
 
         report1 = vision.inspect_slots(frame1, max_quality=tier)
@@ -372,7 +374,11 @@ def run_auto_cook_loop(
                 report1 = vision.inspect_slots(frame1, max_quality=tier)
             if not report1.allowed:
                 stop_reason = report1.blocked_reason
-                runtime.log(f"{_slot_block_message(report1.blocked_reason, tier)}（已完成 {rounds} 轮）")
+                runtime.log(tr(
+                    "cooking.slot_blocked",
+                    slot_block_message=_slot_block_message(report1.blocked_reason, tier),
+                    rounds=rounds,
+                ))
                 break
 
         if auto_max_batch:
@@ -388,20 +394,20 @@ def run_auto_cook_loop(
                 break
             if hq_qty is not None:
                 hq_cancels += 1
-                runtime.log("调整数量时检测到高品质食材确认弹窗，正在点击「取消」并安全停机。")
+                runtime.log(tr("cooking.hq_dialog_on_quantity"))
                 _dismiss_hq_warning(runtime, vision, hq_qty.cancel_point)
                 stop_reason = "hq_warning_modal"
                 break
             if btn1 is None:
                 stop_reason = "cooking_ui_closed"
-                runtime.log(f"烹饪界面已关闭或离开（已完成 {rounds} 轮），自动做菜安全停止。")
+                runtime.log(tr("cooking.ui_closed", rounds=rounds))
                 break
             if not btn1.enabled:
                 stop_reason = "ingredients_exhausted"
-                runtime.log(f"「开始烹饪」按钮当前不可用（材料已耗尽或未满足配方，共完成 {rounds} 轮），自动做菜安全停止。")
+                runtime.log(tr("cooking.button_disabled_materials", rounds=rounds))
                 break
             if round_qty_clicks > 0:
-                runtime.log(f"本轮已自动点击「+」{round_qty_clicks} 次将烹饪数量调至最大。", detail=True)
+                runtime.log(tr("cooking.qty_maxed", round_qty_clicks=round_qty_clicks), detail=True)
                 report1 = vision.inspect_slots(frame1, max_quality=tier)
                 if not report1.allowed and report1.blocked_reason == "no_slots":
                     if double_check_sec > 0:
@@ -412,7 +418,11 @@ def run_auto_cook_loop(
                     report1 = vision.inspect_slots(frame1, max_quality=tier)
                 if not report1.allowed:
                     stop_reason = report1.blocked_reason
-                    runtime.log(f"{_slot_block_message(report1.blocked_reason, tier)}（已完成 {rounds} 轮）")
+                    runtime.log(tr(
+                        "cooking.slot_blocked",
+                        slot_block_message=_slot_block_message(report1.blocked_reason, tier),
+                        rounds=rounds,
+                    ))
                     break
 
         # Confirm with a second settled frame so we never click during a post-deduction slot swap.
@@ -424,7 +434,7 @@ def run_auto_cook_loop(
         hq2 = vision.detect_high_quality_warning(frame2, allow_structural_fallback=False)
         if hq2 is not None:
             hq_cancels += 1
-            runtime.log("检测到高品质食材确认弹窗，正在点击「取消」并安全停机。")
+            runtime.log(tr("cooking.hq_dialog_cancel"))
             _dismiss_hq_warning(runtime, vision, hq2.cancel_point)
             stop_reason = "hq_warning_modal"
             break
@@ -432,13 +442,17 @@ def run_auto_cook_loop(
         btn2 = vision.detect_cook_button(frame2)
         if btn2 is None or not btn2.enabled:
             stop_reason = "ingredients_exhausted" if btn2 is not None else "cooking_ui_closed"
-            runtime.log(f"确认帧检测到烹饪按钮不可用或界面关闭（已完成 {rounds} 轮），自动做菜安全停止。")
+            runtime.log(tr("cooking.confirm_frame_unavailable", rounds=rounds))
             break
 
         report2 = vision.inspect_slots(frame2, max_quality=tier)
         if not report2.allowed:
             stop_reason = report2.blocked_reason
-            runtime.log(f"{_slot_block_message(report2.blocked_reason, tier)}（已完成 {rounds} 轮）")
+            runtime.log(tr(
+                "cooking.slot_blocked",
+                slot_block_message=_slot_block_message(report2.blocked_reason, tier),
+                rounds=rounds,
+            ))
             break
 
         # ---- Click `开始烹饪` ----
@@ -480,7 +494,7 @@ def run_auto_cook_loop(
                 if not allow_hq_modal:
                     hq_cancels += 1
                     runtime.log(
-                        f"触发高品质食材确认弹窗拦截（共完成 {rounds} 轮），正在点击「取消」并停机。"
+                        tr("cooking.hq_intercepted", rounds=rounds)
                     )
                     _dismiss_hq_warning(runtime, vision, hq.cancel_point)
                     stop_reason = "hq_warning_modal"
@@ -493,7 +507,7 @@ def run_auto_cook_loop(
                     hq_confirm_attempts += 1
                     hq_confirms += 1
                     runtime.log(
-                        "检测到高品质食材确认弹窗，当前品质范围允许使用，已自动点击「开始烹饪」确认。",
+                        tr("cooking.hq_confirmed"),
                         detail=(hq_confirms > 1),
                     )
                     runtime.click(hq.confirm_point[0], hq.confirm_point[1], post_delay=0.25)
@@ -508,7 +522,7 @@ def run_auto_cook_loop(
                     continue
                 hq_cancels += 1
                 runtime.log(
-                    f"点击高品质弹窗「开始烹饪」后未进入烹饪（共完成 {rounds} 轮），正在点击「取消」并停机。"
+                    tr("cooking.hq_start_failed", rounds=rounds)
                 )
                 _dismiss_hq_warning(runtime, vision, hq.cancel_point)
                 stop_reason = "hq_confirm_no_response"
@@ -520,7 +534,7 @@ def run_auto_cook_loop(
             # Returned to main cooking screen after leaving it -> this round completed!
             if btn is not None and (left_main_screen or seen_cook_overlay):
                 rounds += 1
-                runtime.log(f"已完成第 {rounds} 轮烹饪。", detail=(rounds > 1 and rounds % 5 != 0))
+                runtime.log(tr("cooking.round_done", rounds=rounds), detail=(rounds > 1 and rounds % 5 != 0))
                 if settle_sec > 0:
                     runtime.sleep(settle_sec)
                 round_finished = True
@@ -598,7 +612,7 @@ def run_auto_cook_loop(
                         need_sec = 0.0 if btn.kind == "insufficient" else max(0.0, disabled_confirm_sec)
                         if disabled_streak >= need_frames and (now - disabled_since) >= need_sec:
                             stop_reason = "ingredients_exhausted"
-                            runtime.log(f"「开始烹饪」按钮变为不可用（已完成 {rounds} 轮），自动做菜安全停止。")
+                            runtime.log(tr("cooking.button_disabled", rounds=rounds))
                             aborted = True
                             break
                 else:
@@ -610,7 +624,11 @@ def run_auto_cook_loop(
                             recheck = vision.inspect_slots(frame, max_quality=tier)
                             if not recheck.allowed:
                                 stop_reason = recheck.blocked_reason
-                                runtime.log(f"{_slot_block_message(recheck.blocked_reason, tier)}（已完成 {rounds} 轮）")
+                                runtime.log(tr(
+                                    "cooking.slot_blocked",
+                                    slot_block_message=_slot_block_message(recheck.blocked_reason, tier),
+                                    rounds=rounds,
+                                ))
                                 aborted = True
                                 break
                             click_retries += 1
@@ -619,20 +637,20 @@ def run_auto_cook_loop(
                             continue
                         stop_reason = "cook_start_no_response"
                         runtime.log(
-                            f"点击「开始烹饪」后未进入烹饪（可能背包已满或配方不可制作，已完成 {rounds} 轮），自动做菜安全停止。"
+                            tr("cooking.not_started", rounds=rounds)
                         )
                         aborted = True
                         break
 
             if now >= round_deadline:
                 stop_reason = "round_timeout"
-                runtime.log(f"等待本轮烹饪结算超时（已完成 {rounds} 轮），自动做菜安全停止。")
+                runtime.log(tr("cooking.settle_timeout", rounds=rounds))
                 aborted = True
                 break
 
             if not left_main_screen and now - click_started >= post_click_timeout_sec:
                 stop_reason = "cook_start_no_response"
-                runtime.log(f"等待进入烹饪超时（已完成 {rounds} 轮），自动做菜安全停止。")
+                runtime.log(tr("cooking.enter_timeout", rounds=rounds))
                 aborted = True
                 break
 
@@ -643,7 +661,7 @@ def run_auto_cook_loop(
 
     if runtime.stopped and not stop_reason:
         stop_reason = "manual_stop"
-        runtime.log(f"自动做菜已手动停止（共完成 {rounds} 轮）。")
+        runtime.log(tr("cooking.stopped_manually", rounds=rounds))
 
     return AutoCookResult(
         succeeded=True,
@@ -674,7 +692,7 @@ class AutoCookAction(CustomAction):
                 directory = Path(configured).expanduser() if configured else DEFAULT_MIRACLE_FEAST_SCREENSHOT_DIR
                 screenshot_dir = directory if directory.is_absolute() else app_root() / directory
             except (ValueError, RuntimeError) as exc:
-                runtime.log(f"奇迹盛宴截图目录无效，继续烹饪（{type(exc).__name__}）。")
+                runtime.log(tr("cooking.feast_dir_invalid", error_type=type(exc).__name__))
         vision = CookingVision()
         result = run_auto_cook_loop(
             runtime,

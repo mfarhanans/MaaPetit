@@ -4,6 +4,7 @@ from maa.custom_action import CustomAction
 
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.daily.runtime import Runtime
+from maapetit.agent.i18n import tr
 from maapetit.agent.registration import agent_action
 
 
@@ -21,7 +22,7 @@ def _execute_key_action(context, argv) -> bool:
             return runtime.hold_key(target, float(seconds))
         return runtime.press_key(target, post_delay=float(param.get("post_delay", 0.0)))
     except (ValueError, TypeError, KeyError) as error:
-        runtime.log(f"游戏按键未执行：{error}")
+        runtime.log(tr("game_key.failed", error=error))
         return False
 
 

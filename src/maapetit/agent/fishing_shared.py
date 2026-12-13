@@ -19,6 +19,7 @@ from maapetit.agent.fishing_vision import (
     NO_STAMINA_KEYWORDS,
     ReelNetworkStatus,
 )
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.navigation import controller as _nav_ctrl
 from maapetit.agent.network_recovery import (
@@ -132,10 +133,10 @@ def ensure_stamina(
         return StaminaReady(frame=frame)
     adapter.release()
     if not auto_eat:
-        runtime.log(f"检测到饥饿值为 0 且未开启自动吃食物，{mode.mode_label}安全停止。")
+        runtime.log(tr("fishing_shared.hunger_zero_no_auto_eat", mode_label=tr(mode.mode_label)))
         return StaminaExhausted(frame=frame)
     if not food_st.food_configured:
-        runtime.log(f"检测到饥饿值为 0，但快捷栏未配置食物，{mode.mode_label}安全停止。")
+        runtime.log(tr("fishing_shared.hunger_zero_no_food", mode_label=tr(mode.mode_label)))
         return StaminaExhausted(frame=frame)
     with timed("eat"):
         ate_ok, eaten_now, latest = _food_v.perform_safe_eat(
@@ -151,10 +152,10 @@ def ensure_stamina(
         )
     if ate_ok:
         if eaten_now > 0:
-            runtime.log("检测到饥饿值为 0，已自动按 Z 补充食物。", detail=True)
+            runtime.log(tr("fishing_shared.hunger_eat"), detail=True)
         return StaminaReady(frame=latest, eats_added=eaten_now, released=True)
     runtime.log(
-        f"连续 2 次按 Z 后饥饿值仍为 0（餐食已耗尽或处于冷却），{mode.mode_label}安全停止。"
+        tr("fishing_shared.hunger_still_zero", mode_label=tr(mode.mode_label))
     )
     return StaminaExhausted(frame=latest)
 
@@ -206,11 +207,11 @@ def try_fallback_eat(
     if adapter is not None:
         adapter.release()
     if not auto_eat or exhausted_recoveries >= MAX_EAT_ATTEMPTS:
-        runtime.log(f"{reason}，{mode.mode_label}安全停止。")
+        runtime.log(tr("fishing_shared.stop_reason", reason=reason, mode_label=tr(mode.mode_label)))
         return FallbackEatBlocked(next_recoveries=exhausted_recoveries)
     st_now = food_vision.inspect(ref_frame) if food_vision.ready else None
     if st_now is not None and st_now.hud_visible and not st_now.food_configured:
-        runtime.log(f"检测到角色没有力气且快捷栏未配置食物，{mode.mode_label}安全停止。")
+        runtime.log(tr("fishing_shared.no_stamina_no_food", mode_label=tr(mode.mode_label)))
         return FallbackEatBlocked(next_recoveries=exhausted_recoveries)
     ref_frame = _fv.retract_if_line_still_active(
         runtime, adapter, fishing_vision, ref_frame, retract_fn=_fv.retract_cast_and_wait,
@@ -644,6 +645,12 @@ def wait_for_bite(
     return BiteTimeout(frame=frame)
 
 
+def _log_fmt(fmt: str, **params: object) -> str:
+    """Render a policy log text: ``fmt`` is a catalog key, or a literal ``str.format`` template."""
+    text = tr(fmt, **params)
+    return text.format(**params) if text == fmt else text
+
+
 @dataclass(frozen=True)
 class CastReelPolicy:
     unconfirmed_cast_log_fmt: str
@@ -745,10 +752,17 @@ def settle_catch_outcome(
             mask_screenshot_uid=mask_screenshot_uid,
         )
         caught_name, caught_radiant = catch_info.name, catch_info.is_radiant
-        name_tag = f"「{caught_name}」" if caught_name else ""
-        radiant_tag = "【焕彩】" if caught_radiant else ""
+        name_tag = tr("fishing.tag_name_new", name=caught_name) if caught_name else ""
+        radiant_tag = tr("fishing.tag_radiant") if caught_radiant else ""
         runtime.log(
-            f"第 {cast_idx} 竿触发新图鉴/渔获气泡{name_tag}{radiant_tag}（红线控线 {red_pauses} 次）{new_catch_log_suffix}。",
+            tr(
+                "fishing_shared.new_catch",
+                cast_idx=cast_idx,
+                name_tag=name_tag,
+                radiant_tag=radiant_tag,
+                red_pauses=red_pauses,
+                new_catch_log_suffix=new_catch_log_suffix,
+            ),
             detail=True,
         )
         return CastCaught(
@@ -775,10 +789,10 @@ def settle_catch_outcome(
             )
             caught_name = catch_info.name if record_harvest else None
             caught_radiant = catch_info.is_radiant
-        name_tag = f"（{caught_name}）" if caught_name else ""
-        radiant_tag = "【焕彩】" if caught_radiant else ""
+        name_tag = tr("fishing.tag_name", name=caught_name) if caught_name else ""
+        radiant_tag = tr("fishing.tag_radiant") if caught_radiant else ""
         runtime.log(
-            f"第 {cast_idx} 竿成功收竿{name_tag}{radiant_tag}（红线控线 {red_pauses} 次）。",
+            tr("fishing_shared.reel_ok", cast_idx=cast_idx, name_tag=name_tag, radiant_tag=radiant_tag, red_pauses=red_pauses),
             detail=True,
         )
         return CastCaught(
@@ -792,7 +806,7 @@ def settle_catch_outcome(
 
     if incomplete_reel_log_fmt is not None:
         runtime.log(
-            incomplete_reel_log_fmt.format(cast_idx=cast_idx, reel_outcome=reel_outcome),
+            _log_fmt(incomplete_reel_log_fmt, cast_idx=cast_idx, reel_outcome=reel_outcome),
             detail=True,
         )
     return CastMiss(stopped=bool(runtime.stopped))
@@ -827,7 +841,7 @@ def finish_cast_and_reel(
     if isinstance(confirm, CastConfirmStamina):
         return CastStamina(frame=confirm.frame)
     if isinstance(confirm, CastUnconfirmed):
-        runtime.log(policy.unconfirmed_cast_log_fmt.format(cast_idx=cast_idx), detail=True)
+        runtime.log(_log_fmt(policy.unconfirmed_cast_log_fmt, cast_idx=cast_idx), detail=True)
         runtime.sleep(0.45)
         return CastMiss()
 
@@ -862,9 +876,9 @@ def finish_cast_and_reel(
     if isinstance(bite_res, (BiteEscaped, BiteTimeout)):
         escaped_retract = isinstance(bite_res, BiteEscaped)
         runtime.log(
-            policy.escaped_retract_log_fmt.format(cast_idx=cast_idx)
+            _log_fmt(policy.escaped_retract_log_fmt, cast_idx=cast_idx)
             if escaped_retract
-            else f"第 {cast_idx} 竿等待 {bite_timeout:.0f}s 未咬钩，收竿重寻。",
+            else tr("fishing_shared.bite_timeout", cast_idx=cast_idx, bite_timeout=bite_timeout),
             detail=True,
         )
         idle_frame: Frame | None = None
@@ -886,7 +900,7 @@ def finish_cast_and_reel(
     else:
         bite_hit = bite_res.hit
         runtime.log(
-            f"第 {cast_idx} 竿检测到咬钩图标（scale={bite_hit.scale:.2f}），自动收线。",
+            tr("fishing_shared.bite_detected", cast_idx=cast_idx, scale=bite_hit.scale),
             detail=True,
         )
         dismiss_overlay = make_overlay_dismisser(runtime)

@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 from weakref import WeakSet
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.client_config import node_action_params
 from maapetit.agent.navigation.models import GameWindowClosed, NavigationError
@@ -427,7 +428,7 @@ class ForegroundSession:
         self.release_inputs()
         if self._bg_observation is None:
             try:
-                self.notify("游戏窗口已关闭，后续任务已停止。重新打开游戏后再运行。")
+                self.notify(tr("task_control.window_closed"))
             except Exception:
                 traceback.print_exc()
             finally:
@@ -535,7 +536,7 @@ class ForegroundSession:
             if self.begin_pause() is None:
                 return
             try:
-                self.notify("游戏窗口已最小化，任务暂停；恢复窗口后自动继续（无需置于前台）。")
+                self.notify(tr("task_control.window_minimized"))
                 while active.minimized():
                     if self.stopped() or active.stopped():
                         raise TaskStopped("任务已停止。")
@@ -543,7 +544,7 @@ class ForegroundSession:
                         self.window_closed()
                     wall_time.sleep(0.08)
                 self._generation += 1
-                self.notify("游戏窗口已恢复，任务继续。")
+                self.notify(tr("task_control.window_restored"))
             finally:
                 self.end_pause()
             return
@@ -587,8 +588,8 @@ class ForegroundSession:
             )
             self.release_inputs()
             bring_back = self._bg_observation is None and self._returns_to_game()
-            self.notify("游戏已离开前台，正在切回游戏继续运行。" if bring_back
-                        else "游戏已离开前台，任务暂停；切回星布谷地后自动继续。")
+            self.notify(tr("task_control.foreground_switch") if bring_back
+                        else tr("task_control.foreground_pause"))
             stable_since: float | None = None
             refocused_at: float | None = None
             while True:
@@ -609,7 +610,7 @@ class ForegroundSession:
                         active.controller.post_key_up(18).wait()
                 wall_time.sleep(.05)
             self._generation += 1
-            self.notify("游戏已回到前台，任务继续。")
+            self.notify(tr("task_control.foreground_back"))
         finally:
             self.end_pause(commit=commit_pause)
 

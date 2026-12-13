@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Literal
 import cv2
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame, MaskBool
 from maapetit.agent.coastal_ai import get_coastal_segmenter, get_fish_detector, get_reticle_classifier
 from maapetit.agent import debug_hud
@@ -680,12 +681,12 @@ class CoastalAdaptiveTracker:
         """Compact diagnostic suffix for patrol logs when online adaptation is active."""
         parts: list[str] = []
         if self._ocean.last_ocean_mode == "ema_tracked":
-            parts.append(f"EMA海面追踪中(V≈{self._ocean.ema_v:.0f})")
+            parts.append(tr("coastal.adapt_ema", v=self._ocean.ema_v))
         if abs(self._global_scale - 1.0) >= 0.01:
-            parts.append(f"灵敏度系数 {self._global_scale:.2f}")
+            parts.append(tr("coastal.adapt_scale", v=self._global_scale))
         if self._hit_count > 0 or self._false_positive_count > 0:
-            parts.append(f"闭环命中/误检 {self._hit_count}/{self._false_positive_count}")
-        return "，".join(parts)
+            parts.append(tr("coastal.adapt_hits", hits=self._hit_count, false_positives=self._false_positive_count))
+        return tr("coastal.adapt_sep").join(parts)
 
 
 def build_hud_mask(h: int, w: int) -> Frame:
@@ -3991,7 +3992,7 @@ def _refresh_phase_from_scan(
                     prev_clamped = 0
                     snap_miss_updated = replace(current, first_snap_miss_streak=0)
                     runtime.log(
-                        f"抛竿态镜头偏移较大，已重锚至当前画面鱼影（{int(reanchor.cx)},{int(reanchor.cy)}）继续瞄准。",
+                        tr("coastal_vision.reanchor", x=int(reanchor.cx), y=int(reanchor.cy)),
                         detail=True,
                     )
                 else:
@@ -4100,7 +4101,7 @@ def _update_clamp_state(
         if stuck_steps >= 3:
             if strict:
                 runtime.log(
-                    "微扫探测期间抛竿落点连续未移动（达最大抛竿半径），放弃该目标继续巡逻。",
+                    tr("coastal_vision.probe_stuck"),
                     detail=True,
                 )
                 return _ExitNeedCancelPull(reason="out_of_range", abort_triggered=False, target=phase.target)
@@ -4111,7 +4112,7 @@ def _update_clamp_state(
         clamped_streak = phase.clamped_streak + 1 if clamped else 0
         if clamped_streak >= 3:
             if strict:
-                runtime.log("抛竿落点已达最大抛竿半径仍未命中目标鱼影，放弃该目标继续巡逻。", detail=True)
+                runtime.log(tr("coastal_vision.max_radius"), detail=True)
                 return _ExitNeedCancelPull(reason="out_of_range", abort_triggered=False, target=phase.target)
             return _WaterSweep(step=0)
         return replace(phase, clamped_streak=clamped_streak)
@@ -4182,8 +4183,7 @@ def _compute_steering_step(
             if strict:
                 best = evidence.best_ring_diag
                 runtime.log(
-                    "抛竿落点已环绕目标 6 方向微扫但虚线未变实线，判定并非真鱼影，取消抛竿继续巡逻"
-                    f"（最佳 cov={best[0]:.2f}, tr={best[1]}, ib={best[2]}, 面积={target.area}）。",
+                    tr("coastal_vision.not_real_shadow", best=best[0], best2=best[1], best3=best[2], area=target.area),
                     detail=True,
                 )
                 return _ExitNeedCancelPull(reason="on_target_miss", abort_triggered=False, target=target)
@@ -4276,7 +4276,7 @@ def _execute_cancel_pull(
             if accepted and r_chk is not None:
                 evidence.record_hit(chk, r_chk)
                 runtime.log(
-                    f"回拉取消途中抛竿落点实线命中鱼影（cov={r_chk.coverage:.2f}, tr={r_chk.transitions}），立即松手抛竿。",
+                    tr("coastal_vision.pullback_hit", coverage=r_chk.coverage, transitions=r_chk.transitions),
                     detail=True,
                 )
                 return _ReleaseCastNow(
@@ -4320,7 +4320,7 @@ def _execute_cancel_pull(
         if accepted and r_chk is not None:
             evidence.record_hit(chk, r_chk)
             runtime.log(
-                f"回拉取消途中抛竿落点实线命中鱼影（cov={r_chk.coverage:.2f}, tr={r_chk.transitions}），立即松手抛竿。",
+                tr("coastal_vision.pullback_hit", coverage=r_chk.coverage, transitions=r_chk.transitions),
                 detail=True,
             )
             return _ReleaseCastNow(
@@ -4486,7 +4486,7 @@ def _confirm_verified_hit(
                 next_phase = _ApproachTarget(target=_TrackedFish.from_live(nearby, monotonic_fn()))
                 servo.send_single(runtime.controller, recheck_ret, dx, dy, move_fn=move_fn)
                 runtime.log(
-                    f"抛竿前收心：鱼影偏离落点中心 {edge_dist:.0f}px，微调一次后重新确认。",
+                    tr("coastal_vision.refocus", edge_dist=edge_dist),
                     detail=True,
                 )
                 return _RecheckContinue(
@@ -4499,8 +4499,8 @@ def _confirm_verified_hit(
             confirmed_target = _TrackedFish.from_live(nearby, now_t)
         evidence.record_hit(frame, recheck_ret)
         runtime.log(
-            "抛竿前复核：白实线附近仍有目标鱼影，松手抛竿。" if nearby is not None
-            else "抛竿前复核：鱼影未单独检出，但白实线仍锁定，松手抛竿。",
+            tr("coastal_vision.recheck_near") if nearby is not None
+            else tr("coastal_vision.recheck_locked"),
             detail=True,
         )
         return _ExitHitLocked(ret=recheck_ret, aim_frame=frame, target=confirmed_target)
@@ -4513,7 +4513,7 @@ def _confirm_verified_hit(
         reanchored = _TrackedFish.from_live(relocated, monotonic_fn())
         next_phase = _ApproachTarget(target=reanchored)
         next_now = reanchored.last_seen_at
-        runtime.log("抛竿前复核未锁定目标，重新定位鱼影继续瞄准。", detail=True)
+        runtime.log(tr("coastal_vision.recheck_unlocked"), detail=True)
     elif isinstance(phase, (_ApproachTarget, _MicroProbing)):
         next_phase = replace(phase, target=phase.target.with_cleared_velocity())
     # Do not calibrate/clamp against a movement from before the recheck.
@@ -4597,12 +4597,16 @@ def _confirm_direct_hit(
                     evidence.record_hit(nudge_res.frame, nudge_res.ret)
                     if nudge_res.rolled_back:
                         runtime.log(
-                            f"抛竿收心回退至原实线锁定点（cov={nudge_res.ret.coverage:.2f}, tr={nudge_res.ret.transitions}），立即松手抛竿。",
+                            tr(
+                                "coastal_vision.refocus_fallback",
+                                coverage=nudge_res.ret.coverage,
+                                transitions=nudge_res.ret.transitions,
+                            ),
                             detail=True,
                         )
                     else:
                         runtime.log(
-                            f"抛竿落点已收心至鱼影中心附近并实线锁定（偏移 {edge_dist:.0f}px→居中），立即松手抛竿。",
+                            tr("coastal_vision.refocus_centered", edge_dist=edge_dist),
                             detail=True,
                         )
                     return _DirectHitConfirmed(
@@ -4649,12 +4653,16 @@ def _confirm_direct_hit(
                     evidence.record_hit(nudge_res.frame, nudge_res.ret)
                     if nudge_res.rolled_back:
                         runtime.log(
-                            f"抛竿落点实线命中鱼影（cov={nudge_res.ret.coverage:.2f}, tr={nudge_res.ret.transitions}），立即松手抛竿。",
+                            tr(
+                                "coastal_vision.solid_hit",
+                                coverage=nudge_res.ret.coverage,
+                                transitions=nudge_res.ret.transitions,
+                            ),
                             detail=True,
                         )
                     else:
                         runtime.log(
-                            f"抛竿落点已带提前量实线命中游动鱼影（v={fish_speed_now:.0f}px/s），立即松手抛竿。",
+                            tr("coastal_vision.lead_hit", fish_speed_now=fish_speed_now),
                             detail=True,
                         )
                     return _DirectHitConfirmed(
@@ -4667,7 +4675,7 @@ def _confirm_direct_hit(
 
     evidence.record_hit(frame, ret)
     runtime.log(
-        f"抛竿落点实线命中鱼影（cov={ret.coverage:.2f}, tr={ret.transitions}），立即松手抛竿。",
+        tr("coastal_vision.solid_hit", coverage=ret.coverage, transitions=ret.transitions),
         detail=True,
     )
     return _DirectHitConfirmed(
@@ -4865,14 +4873,14 @@ def aim_and_cast_reticle(
                         break
                 if missing_ret_streak >= max_missing:
                     if strict:
-                        runtime.log("按住抛竿后未识别到抛竿落点指示器，取消本次瞄准。", detail=True)
+                        runtime.log(tr("coastal_vision.no_reticle_cancel"), detail=True)
                         loop_exit = _ExitNeedCancelPull(
                             reason="no_reticle",
                             abort_triggered=False,
                             target=_phase_target(phase),
                         )
                     else:
-                        runtime.log("未识别到抛竿落点指示器，直接按常规抛竿松手。", detail=True)
+                        runtime.log(tr("coastal_vision.no_reticle_release"), detail=True)
                         loop_exit = _ExitNeedWaterFallback(target=_phase_target(phase))
                     break
                 runtime.sleep(0.07)
@@ -4909,8 +4917,15 @@ def aim_and_cast_reticle(
                 moving = drift > _CAST_DIRECT_DRIFT_PX
                 observe = ret.state != "hit" and (previous is None or moving) and len(settle_samples) < 2
                 runtime.log(
-                    f"首段复测：落点 {ret.state} ({ret.cx},{ret.cy})，距目标 {gap:.0f}px，"
-                    f"帧间位移 {drift:.0f}px，{'继续观察' if observe else '结束观察'}。", detail=True,
+                    tr(
+                        "coastal_vision.settle_check",
+                        state=ret.state,
+                        cx=ret.cx,
+                        cy=ret.cy,
+                        gap=gap,
+                        drift=drift,
+                        observe=tr('coastal.observe_more') if observe else tr('coastal.observe_done'),
+                    ), detail=True,
                 )
                 if observe:
                     settle_samples.append(ret)
@@ -5045,11 +5060,27 @@ def aim_and_cast_reticle(
 
             if trace_approach and isinstance(phase, (_ApproachTarget, _MicroProbing)):
                 target = phase.target
-                reason = "首段直达" if step_outcome.direct else "微扫" if isinstance(phase, _MicroProbing) else "闭环纠偏"
+                reason = (
+                    tr("coastal.aim_direct")
+                    if step_outcome.direct
+                    else tr("coastal.aim_micro")
+                    if isinstance(phase, _MicroProbing)
+                    else tr("coastal.aim_servo")
+                )
                 runtime.log(
-                    f"瞄准[{reason}] 落点 {ret.state} ({ret.cx},{ret.cy})，鱼影 ({target.x:.0f},{target.y:.0f})，"
-                    f"距离 {math.hypot(target.x - ret.cx, target.y - ret.cy):.0f}px，"
-                    f"输入 {move_delta}，倍率 ({servo.gain_x:.2f},{servo.gain_y:.2f})。", detail=True,
+                    tr(
+                        "coastal_vision.aim_step",
+                        reason=reason,
+                        state=ret.state,
+                        cx=ret.cx,
+                        cy=ret.cy,
+                        x=target.x,
+                        y=target.y,
+                        hypot=math.hypot(target.x - ret.cx, target.y - ret.cy),
+                        move_delta=move_delta,
+                        gain_x=servo.gain_x,
+                        gain_y=servo.gain_y,
+                    ), detail=True,
                 )
             servo.send_split(runtime.controller, ret, move_delta[0], move_delta[1], move_fn=relative_camera)
             settling = step_outcome.direct
@@ -5061,7 +5092,7 @@ def aim_and_cast_reticle(
             elif strict:
                 best = evidence.best_ring_diag
                 runtime.log(
-                    f"闭环瞄准超时未触发实线命中（最佳 cov={best[0]:.2f}, tr={best[1]}, ib={best[2]}），取消本次抛竿。",
+                    tr("coastal_vision.servo_timeout", best=best[0], best2=best[1], best3=best[2]),
                     detail=True,
                 )
                 loop_exit = _ExitNeedCancelPull(

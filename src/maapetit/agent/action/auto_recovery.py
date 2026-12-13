@@ -10,6 +10,7 @@ from maa.custom_action import CustomAction
 
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.daily.runtime import FULL_ROI, OCRHit, Runtime
+from maapetit.agent.i18n import tr
 from maapetit.agent.navigation.controller import relative_camera
 from maapetit.agent.registration import agent_action
 from maapetit.agent.task_control import task_time
@@ -88,17 +89,17 @@ def open_recovery_friend_list(runtime: Runtime, *, expired: Callable[[], bool] =
     if expired() or runtime.stopped:
         return False
     if any(label == "星空好友" and _hit_in_roi(hit, _FRIENDS_TAB_ROI) for label, hit in labels):
-        runtime.log("自动复位：好友栏已打开，直接继续。")
+        runtime.log(tr("recovery.friends_open"))
         return True
     phone_open, hit = _phone_grid_matches(labels)
     if not phone_open:
         if not runtime.ui.is_main_hud(frame=frame) or expired() or runtime.stopped:
             if not expired() and not runtime.stopped:
-                runtime.log("自动复位：未确认当前界面可打开手机，未按 Esc。")
+                runtime.log(tr("recovery.phone_unconfirmed"))
             return False
         if not runtime.press_key("Esc", post_delay=0.65):
             if not expired() and not runtime.stopped:
-                runtime.log("自动复位：未能按 Esc 打开手机菜单。")
+                runtime.log(tr("recovery.esc_failed"))
             return False
 
     for attempt in range(6):
@@ -113,16 +114,16 @@ def open_recovery_friend_list(runtime: Runtime, *, expired: Callable[[], bool] =
             icon_y = y - _FRIEND_ICON_OFFSET_Y
             if icon_y >= _PHONE_GRID_ROI[1]:
                 if runtime.click(x, icon_y, post_delay=0.65) and not runtime.stopped:
-                    runtime.log("自动复位：已点击手机菜单中的友呼图标。")
+                    runtime.log(tr("recovery.yoohoo_clicked"))
                     return True
                 if not expired() and not runtime.stopped:
-                    runtime.log("自动复位：点击友呼图标失败。")
+                    runtime.log(tr("recovery.yoohoo_failed"))
                 return False
         if attempt < 5:
             runtime.sleep(0.4)
 
     if not expired() and not runtime.stopped:
-        runtime.log("自动复位：未能确认手机菜单中的唯一友呼入口，未执行点击。")
+        runtime.log(tr("recovery.yoohoo_ambiguous"))
     return False
 
 
@@ -141,13 +142,12 @@ def _click_friend_ui_label(
             clicked = runtime.click(*hits[0].center, post_delay=post_delay)
             if expired() or runtime.stopped:
                 return False
-            verb = "已点击" if clicked else "未能点击"
-            runtime.log(f"自动复位：{verb}「{label}」。")
+            runtime.log(tr("recovery.label_clicked", label=label) if clicked else tr("recovery.label_click_failed", label=label))
             return clicked
         if attempt < 5:
             runtime.sleep(0.4)
     if not expired() and not runtime.stopped:
-        runtime.log(f"自动复位：未识别到唯一的「{label}」，停止本次操作。")
+        runtime.log(tr("recovery.label_not_unique", label=label))
     return False
 
 
@@ -198,7 +198,7 @@ def _wait_for_visit_result(
             return "arrived", None
         if not request_logged and _VISIT_REQUEST_SENT in text:
             request_logged = True
-            runtime.log("自动复位：访问请求已发出，正在等待回应或到达提示。")
+            runtime.log(tr("recovery.visit_sent"))
         remaining = deadline - task_time.monotonic()
         if remaining <= 0:
             return "timeout", None
@@ -245,9 +245,9 @@ def request_recovery_planet_visit(runtime: Runtime, *, expired: Callable[[], boo
         if index > 0:
             if not _select_visible_friend(runtime, center_y, expired=expired):
                 if not expired() and not runtime.stopped:
-                    runtime.log("自动复位：无法确认下一个可见好友，停止本次操作。")
+                    runtime.log(tr("recovery.no_next_friend"))
                 return False
-            runtime.log(f"自动复位：尝试拜访第 {index + 1} 位好友。")
+            runtime.log(tr("recovery.visit_try", v=index + 1))
         if not _click_friend_ui_label(runtime, "互动", _FRIEND_INTERACT_ROI, expired=expired):
             return False
         if not _click_friend_ui_label(runtime, "拜访星球", _VISIT_PLANET_ROI, post_delay=0.0, expired=expired):
@@ -258,23 +258,23 @@ def request_recovery_planet_visit(runtime: Runtime, *, expired: Callable[[], boo
         if result == "arrived":
             if not runtime.press_key("Esc", post_delay=0.65) or runtime.stopped:
                 if not expired() and not runtime.stopped:
-                    runtime.log("自动复位：已确认拜访成功，但按 Esc 跳过失败。")
+                    runtime.log(tr("recovery.visit_ok_skip_failed"))
                 return False
-            runtime.log("自动复位：已确认拜访成功，已按 Esc 跳过。")
+            runtime.log(tr("recovery.visit_ok_skipped"))
             return True
         if result == "timeout":
-            runtime.log("自动复位：等待拜访结果超时，未确认到达，不重复发送拜访请求。")
+            runtime.log(tr("recovery.visit_timeout"))
             return False
-        runtime.log(f"自动复位：拜访失败（{reason}）。")
+        runtime.log(tr("recovery.visit_failed", reason=reason))
         if index + 1 == len(_FRIEND_CARD_CENTERS_Y):
             break
         # Don't let the previous request's still-visible toast reject the next one.
         if not _wait_for_visit_rejection_to_clear(runtime, expired=expired):
             if not expired() and not runtime.stopped:
-                runtime.log("自动复位：拜访失败提示持续未消失，停止本次操作。")
+                runtime.log(tr("recovery.visit_notice_stuck"))
             return False
     if not expired() and not runtime.stopped:
-        runtime.log("自动复位：已尝试当前页面的所有可见好友，未能拜访。")
+        runtime.log(tr("recovery.all_friends_tried"))
     return False
 
 
@@ -321,11 +321,11 @@ def _click_return_step(
             if runtime.click(*point, post_delay=0.65, hold_alt=hold_alt) and not runtime.stopped:
                 return True
             if not expired() and not runtime.stopped:
-                runtime.log(f"自动复位：未能点击「{label}」。")
+                runtime.log(tr("recovery.label_click_failed", label=label))
             return False
         remaining = deadline - task_time.monotonic()
         if remaining <= 0:
-            runtime.log(f"自动复位：等待「{label}」超时，未执行点击。")
+            runtime.log(tr("recovery.wait_timeout", label=label))
             return False
         runtime.sleep(min(remaining, _HOME_POLL_INTERVAL_S))
     return False
@@ -336,7 +336,7 @@ def return_to_own_planet(runtime: Runtime, *, expired: Callable[[], bool] = _no_
         return False
     if not _click_return_step(runtime, _find_home_confirmation, "确认回家", timeout=_HOME_DIALOG_TIMEOUT_S, expired=expired):
         return False
-    runtime.log("自动复位：已点击确认回家，等待加载完成。")
+    runtime.log(tr("recovery.home_confirmed"))
     return _wait_for_home_loaded(runtime, expired=expired)
 
 
@@ -371,11 +371,11 @@ def _wait_for_home_loaded(runtime: Runtime, *, expired: Callable[[], bool] = _no
                 ready_since = now
             ready_frames += 1
             if ready_frames >= _HOME_READY_FRAMES and now - ready_since >= _HOME_READY_SETTLE_S:
-                runtime.log("自动复位：回家后的主界面已稳定。")
+                runtime.log(tr("recovery.home_hud_stable"))
                 return True
         runtime.sleep(min(remaining, _HOME_POLL_INTERVAL_S))
     if not expired() and not runtime.stopped:
-        runtime.log("自动复位：未确认回家加载完成，停止任务。")
+        runtime.log(tr("recovery.home_load_unconfirmed"))
     return False
 
 
@@ -423,11 +423,11 @@ def _move_after_return(
             runtime.sleep(seconds)
         elif not runtime.hold_key(direction, seconds):
             if not expired() and not runtime.stopped:
-                runtime.log("自动复位：回家后移动失败，停止任务。")
+                runtime.log(tr("recovery.move_failed"))
             return False
     if expired() or runtime.stopped:
         return False
-    runtime.log("自动复位：已完成回家后的移动。" if steps else "自动复位：已回家，留在落地点。")
+    runtime.log(tr("recovery.move_done") if steps else tr("recovery.stay_at_landing"))
     return True
 
 
@@ -441,12 +441,12 @@ def _face_coast(runtime: Runtime, expired: Callable[[], bool]) -> bool:
             return False
         if not relative_camera(runtime.controller, 240, 0):
             if not expired() and not runtime.stopped:
-                runtime.log("自动复位：向右转动视角失败，停止任务。")
+                runtime.log(tr("recovery.turn_failed"))
             return False
         runtime.sleep(0.06)
     if expired() or runtime.stopped:
         return False
-    runtime.log("自动复位：已向前走 1 秒，视角右转约 90°。")
+    runtime.log(tr("recovery.walked_turned"))
     return True
 
 
@@ -469,7 +469,7 @@ class AutoRecoveryAction(CustomAction):
             params = parse_custom_param(getattr(argv, "custom_action_param", None), "自动复位参数")
             steps = _home_movements(params)
         except ValueError as error:
-            runtime.log(f"自动复位：{error}")
+            runtime.log(tr("recovery.error", error=error))
             return False
         return (
             request_recovery_planet_visit(runtime)

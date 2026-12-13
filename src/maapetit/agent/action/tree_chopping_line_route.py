@@ -35,6 +35,7 @@ from maapetit.agent.daily.exploration import DialogueDetector, PickupDetector
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.fishing_vision import dismiss_fishing_blocking_popup
 from maapetit.agent.food_vision import FoodVision
+from maapetit.agent.i18n import tr
 from maapetit.agent.navigation.controller import ForegroundInput, relative_camera
 from maapetit.agent.network_recovery import (
     NetworkFatal,
@@ -308,7 +309,7 @@ def _start_quarter_turns(view: LineRouteView) -> int | None:
 
 
 def _quarter_turn_zh(k: int) -> str:
-    return "180°" if abs(k) >= 2 else ("向左 90°" if k < 0 else "向右 90°")
+    return tr("tree.turn_180") if abs(k) >= 2 else (tr("tree.turn_left_90") if k < 0 else tr("tree.turn_right_90"))
 
 
 def _landmark_progress(prev: LineRouteView, view: LineRouteView, expect_px: float, rail_shift: float) -> float | None:
@@ -345,17 +346,23 @@ def _light_zh(
     light: LineLight, sunrise_h: float = GAME_DEFAULT_SUNRISE_H, sunset_h: float = GAME_DEFAULT_SUNSET_H
 ) -> str:
     """Start-log words for the light the route reads by."""
-    clock = (
-        f"服务器时间 {_clock_zh(game_hour_now())}（游戏日照设置 日出 {_clock_zh(sunrise_h)}、"
-        f"日落 {_clock_zh(sunset_h)}）"
+    clock = tr(
+        "tree.light_clock",
+        now=_clock_zh(game_hour_now()),
+        sunrise=_clock_zh(sunrise_h),
+        sunset=_clock_zh(sunset_h),
     )
     if light.dusk:
-        return f"{clock}，黄昏（沙土砖按夕阳下的橙红和树影里的粉色认，阴影里的淡蓝白线也算）"
+        return tr("tree.light_dusk", clock=clock)
     if not light.sun:
-        return f"{clock}，日照 0"
-    return (
-        f"{clock}，日照 {light.sun:.2f}（土路亮度上限 {light.soil_brown_v_max}，"
-        f"沙土砖亮度下限 {light.task_day_v_min}，饱和度上限 {light.task_day_s_max}）"
+        return tr("tree.light_zero", clock=clock)
+    return tr(
+        "tree.light_sun",
+        clock=clock,
+        sun=light.sun,
+        soil_max=light.soil_brown_v_max,
+        task_min=light.task_day_v_min,
+        task_s_max=light.task_day_s_max,
     )
 
 
@@ -364,10 +371,16 @@ def _view_log(view: LineRouteView) -> str:
     rail = "-" if view.rail_x is None else f"{view.rail_x - ox:+.0f}"
     skew = "-" if view.skew_deg is None else f"{view.skew_deg:+.1f}°/{view.leg_rows}"
     branches = [(b.side[0].upper(), round(b.dy)) for b in view.branches]
-    flags = ("终点" if view.end_ahead else "") + ("遮挡" if view.hidden_ahead else "")
-    return (
-        f"rail={rail} 偏角={skew} ahead={view.ahead_px:.0f} behind={view.behind_px:.0f} "
-        f"脚下线={'有' if view.under_feet else '无'} 分叉={branches}{(' ' + flags) if flags else ''}"
+    flags = (tr("tree.flag_end") if view.end_ahead else "") + (tr("tree.flag_hidden") if view.hidden_ahead else "")
+    return tr(
+        "tree.view_log",
+        rail=rail,
+        skew=skew,
+        ahead=view.ahead_px,
+        behind=view.behind_px,
+        under=tr("tree.yes") if view.under_feet else tr("tree.no"),
+        branches=branches,
+        flags=(" " + flags) if flags else "",
     )
 
 
@@ -423,7 +436,7 @@ def run_line_route(
             tc._pitch_to_top_down(runtime, adapter, steps=7, dy_step=200)
         frame = runtime.capture()
         if frame is None:
-            runtime.log("未获取到游戏画面，自动砍树停止。")
+            runtime.log(tr("tree_line.no_frame"))
             return TreeChoppingResult(False, 0, 0, 0, "empty_frame")
         tc._save_trace_snapshot("00_start", frame)
 
@@ -435,24 +448,27 @@ def run_line_route(
         k_start = _start_quarter_turns(view)
         if k_start is None:
             runtime.log(
-                "未在角色脚下找到白线。白线路线需要：路面铺耕种土路，路中间印上「印花 → 绿茵场」白线，"
-                "砍树点铺原始沙土路；请站在路线起点的白线上，并先把镜头转到白线朝屏幕上方延伸、"
-                "前方一段不被树冠挡住，再启动。"
+                tr("tree_line.no_line")
             )
             return TreeChoppingResult(False, 0, 0, 0, "no_start_line")
         if k_start != 0:
             if not align_camera:
-                runtime.log("白线没有朝屏幕上方延伸，且未开启自动转镜头：请把镜头转到路线朝前的方向再启动。")
+                runtime.log(tr("tree_line.line_not_up"))
                 return TreeChoppingResult(False, 0, 0, 0, "no_start_line")
             _turn_quarter(runtime, adapter, k_start)
             frame = _capture_or(runtime, frame)
             view = observe(frame)
-            runtime.log(f"已将镜头转{_quarter_turn_zh(k_start)}，让白线朝屏幕上方延伸（W 沿路前进）。", detail=True)
+            runtime.log(tr("tree_line.cam_turned", turn=_quarter_turn_zh(k_start)), detail=True)
         tc._save_trace_snapshot("01_aligned", frame)
-        lighting_zh = {"night": "夜间", "dusk": "黄昏"}.get(view.lighting, "白天")
+        lighting_zh = tr({"night": "tree.light_night", "dusk": "tree.light_dusk_word"}.get(view.lighting, "tree.light_day"))
         runtime.log(
-            f"自动砍树已启动（白线路线：耕种土路 + 绿茵场白线，{lighting_zh}，{_light_zh(light, sunrise_h, sunset_h)}；"
-            f"{tc.chop_plan_zh(chop_hits, chop_interval_s, chop_hold_s)}，长按拾取 {float(pickup_hold_s):.1f}s）。"
+            tr(
+                "tree_line.started",
+                lighting=lighting_zh,
+                light=_light_zh(light, sunrise_h, sunset_h),
+                plan=tc.chop_plan_zh(chop_hits, chop_interval_s, chop_hold_s),
+                pickup_s=float(pickup_hold_s),
+            )
         )
 
         memories: list[tc._ChopMemory] = []
@@ -487,10 +503,10 @@ def run_line_route(
 
         def _finish_tree(outcome: str) -> TreeChoppingResult | None:
             if outcome == "vitality_exhausted":
-                runtime.log(f"检测到「联机生机值已耗尽」提示，自动砍树安全停止（共完成 {trees_chopped} 处砍树点）。")
+                runtime.log(tr("tree_line.vitality_out", trees_chopped=trees_chopped))
                 return TreeChoppingResult(True, trees_chopped, grid_steps, food_eaten, "vitality_exhausted")
             if tree_cap > 0 and trees_chopped >= tree_cap:
-                runtime.log(f"已达到设定砍树上限（{trees_chopped} 处），自动砍树完成。")
+                runtime.log(tr("tree_line.limit_reached", trees_chopped=trees_chopped))
                 return TreeChoppingResult(True, trees_chopped, grid_steps, food_eaten, "max_trees_reached")
             return None
 
@@ -561,7 +577,7 @@ def run_line_route(
                     frame = refreshed
 
             if tc._has_vitality_exhausted_toast(runtime, frame):
-                runtime.log(f"检测到「联机生机值已耗尽」提示，自动砍树安全停止（共完成 {trees_chopped} 处砍树点）。")
+                runtime.log(tr("tree_line.vitality_out", trees_chopped=trees_chopped))
                 return TreeChoppingResult(True, trees_chopped, grid_steps, food_eaten, "vitality_exhausted")
 
             ok_stam, eaten_now, frame = tc._ensure_stamina(
@@ -581,7 +597,7 @@ def run_line_route(
                 and view.leg_rows >= LINE_SKEW_MIN_ROWS
                 and abs(view.skew_deg) > LINE_YAW_RETRIM_DEG
             ):
-                runtime.log(f"镜头偏转 {view.skew_deg:+.1f}°，按白线回正镜头。", detail=True)
+                runtime.log(tr("tree_line.cam_skew", skew_deg=view.skew_deg), detail=True)
                 _align_camera_to_line(runtime, adapter, max_iters=3)
                 prev_rail_x = None
                 probe = None
@@ -633,12 +649,19 @@ def run_line_route(
             loop_idx += 1
             tc._save_trace_step(loop_idx, frame)
             runtime.log(
-                f"#{loop_idx:03d} 步{grid_steps} {_view_log(view)} "
-                f"终点dy={'-' if end_dy is None else f'{end_dy:+.0f}'} "
-                f"拐角={'-' if corner is None else f'{corner.side[0].upper()}{corner.dy:+.0f}'} "
-                f"新砖={[(t.side, round(t.dx), round(t.dy)) for t in fresh_tiles]} 记忆={len(memories)} "
-                f"速度={fwd_speed:.0f}{f' 记忆随路平移={rail_followed:+.0f}' if rail_followed else ''} "
-                f"感知={(time.perf_counter() - t_loop) * 1000.0:.0f}ms",
+                tr(
+                    "tree_line.step_log",
+                    loop_idx=loop_idx,
+                    grid_steps=grid_steps,
+                    view_log=_view_log(view),
+                    end_dy='-' if end_dy is None else f'{end_dy:+.0f}',
+                    corner='-' if corner is None else f'{corner.side[0].upper()}{corner.dy:+.0f}',
+                    new_tiles=[(t.side, round(t.dx), round(t.dy)) for t in fresh_tiles],
+                    memory_count=len(memories),
+                    fwd_speed=fwd_speed,
+                    rail_follow=tr('tree.rail_follow', shift=rail_followed) if rail_followed else '',
+                    perceive_ms=(time.perf_counter() - t_loop) * 1000.0,
+                ),
                 detail=True,
             )
 
@@ -661,7 +684,7 @@ def run_line_route(
                 and hidden_walks < HIDDEN_WALK_MAX
             ):
                 hidden_walks += 1
-                runtime.log("白线被树冠挡住，按原方向继续走一步。", detail=True)
+                runtime.log(tr("tree_line.canopy_blocks"), detail=True)
                 hidden_s = float(walk_step_s)
                 if corner is not None and corner.dy < -CORNER_AT_FEET_DY_PX:
                     # Never blindly past a corner still ahead: stop on its row.
@@ -678,11 +701,10 @@ def run_line_route(
                 if lost_count > LINE_LOST_MAX or len(lost_back_steps) >= LINE_LOST_WINDOW_MAX:
                     tc._save_trace_snapshot("03_route_end", frame)
                     runtime.log(
-                        f"看不到脚下的白线，自动砍树停止（共完成 {trees_chopped} 处砍树点）。"
-                        "请检查白线是否连续、有没有被物件挡住。"
+                        tr("tree_line.line_lost", trees_chopped=trees_chopped)
                     )
                     return TreeChoppingResult(False, trees_chopped, grid_steps, food_eaten, "line_lost")
-                runtime.log("脚下看不到白线，先退回一小步再找。", detail=True)
+                runtime.log(tr("tree_line.line_back"), detail=True)
                 _walk("backward", tc.BACKWARD_TURN_S + 0.12)
                 pending_progress_px -= fwd_speed * 0.12
                 lateral_facing = None
@@ -694,10 +716,10 @@ def run_line_route(
             if view.rail_x is not None and abs(view.rail_x - float(ox)) > tc.RAIL_OFF_ROAD_PX and not corner_here:
                 if off_line_recoveries < tc.OFF_ROAD_MAX_RECOVERIES:
                     off_line_recoveries += 1
-                    runtime.log(f"角色偏离白线 {view.rail_x - float(ox):+.0f}px，先横移回到线上。", detail=True)
+                    runtime.log(tr("tree_line.off_line", offset=view.rail_x - float(ox)), detail=True)
                     final_rail, moved_side = tc._recenter_on_rail(
                         runtime, adapter, None, None,
-                        min_offset_px=tc.RAIL_OFF_ROAD_PX, log_tag="偏离白线后", observe=observe,
+                        min_offset_px=tc.RAIL_OFF_ROAD_PX, log_tag=tr("tree.tag_off_line"), observe=observe,
                     )
                     if moved_side is not None:
                         lateral_facing = moved_side
@@ -720,8 +742,10 @@ def run_line_route(
                 ready_tile = _hidden_ready_tile(seen_tiles)
                 if ready_tile is not None:
                     runtime.log(
-                        f"{'左' if ready_tile.side == 'west' else '右'}侧任务点此刻被树冠或角色挡住，"
-                        "按之前看到的位置进站。",
+                        tr(
+                            "tree_line.spur_blocked",
+                            direction=tr('tree.dir_left') if ready_tile.side == 'west' else tr('tree.dir_right'),
+                        ),
                         detail=True,
                     )
             if ready_tile is not None:
@@ -747,7 +771,7 @@ def run_line_route(
                     trees_chopped += 1
                 final_rail, moved_side = tc._recenter_on_rail(
                     runtime, adapter, None, None,
-                    first_turn_s=tc.REVERSE_TURN_S, log_tag="砍树后", observe=observe,
+                    first_turn_s=tc.REVERSE_TURN_S, log_tag=tr("tree.tag_after_chop"), observe=observe,
                 )
                 lateral_facing = moved_side
                 rail_shift = final_rail - view.rail_x if final_rail is not None and view.rail_x is not None else 0.0
@@ -773,12 +797,19 @@ def run_line_route(
                     end_dy = float(end_dy + shift_dy)
                 prev_rail_x = final_rail
                 grid_steps += 1
-                side_zh = "左侧 A" if ready_tile.side == "west" else "右侧 D"
+                west_side = ready_tile.side == "west"
+                side_zh = tr("tree.side_west") if west_side else tr("tree.side_east")
+                side_short = tr("tree.side_west_short") if west_side else tr("tree.side_east_short")
                 if outcome == "no_tree":
-                    runtime.log(f"{side_zh[:2]}这块任务点旁没有树（挥第一斧时角色被带离了白线），已跳过并记住此处。")
+                    runtime.log(tr("tree_line.no_tree_spur", side_short=side_short))
                     continue
                 runtime.log(
-                    f"已完成第 {trees_chopped} 处砍树点（{side_zh} 进站{tc.chop_done_zh(chop_hits, chop_hold_s)} + 长按拾取）。"
+                    tr(
+                        "tree_line.chopped_spur",
+                        trees_chopped=trees_chopped,
+                        side=side_zh,
+                        chop_done=tc.chop_done_zh(chop_hits, chop_hold_s),
+                    )
                 )
                 finished = _finish_tree(outcome)
                 if finished is not None:
@@ -811,8 +842,11 @@ def run_line_route(
                     # turning there would face a one-tile leg the sprite hides whole.
                     east = br_here.side == "east"
                     runtime.log(
-                        f"白线在脚下向{'右' if east else '左'}错开一格后继续向前（Z 字弯），"
-                        f"横移一格接上{'（拐角此刻被挡住，按之前看到的位置）' if remembered else ''}，不转镜头。",
+                        tr(
+                            "tree_line.zigzag",
+                            direction=tr('tree.dir_right') if east else tr('tree.dir_left'),
+                            remembered=tr('tree.corner_remembered') if remembered else '',
+                        ),
                         detail=True,
                     )
                     sign = 1.0 if east else -1.0
@@ -847,11 +881,14 @@ def run_line_route(
                     continue
                 k = -1 if br_here.side == "west" else 1
                 if not align_camera:
-                    runtime.log("白线在此转弯，但未开启自动转镜头，自动砍树停止。")
+                    runtime.log(tr("tree_line.turn_no_align"))
                     return TreeChoppingResult(False, trees_chopped, grid_steps, food_eaten, "corner_needs_camera")
                 runtime.log(
-                    f"白线在脚下向{'左' if k < 0 else '右'}拐{'（拐角此刻被挡住，按之前看到的位置）' if remembered else ''}，"
-                    "镜头转 90° 让下一段朝前。",
+                    tr(
+                        "tree_line.line_turn",
+                        direction=tr('tree.dir_left') if k < 0 else tr('tree.dir_right'),
+                        remembered=tr('tree.corner_remembered') if remembered else '',
+                    ),
                     detail=True,
                 )
                 tc._rotate_chop_memories(memories, k)
@@ -934,7 +971,7 @@ def run_line_route(
                     and after.behind_capped
                 ):
                     _back_onto_end(after)  # Walked past the line's end.
-                    runtime.log("白线在此结束：多走一步脚下已没有线，退回到最后一格。", detail=True)
+                    runtime.log(tr("tree_line.line_end"), detail=True)
                 elif after.rail_x is None:
                     _walk("backward", tc.BACKWARD_TURN_S + max(0.0, END_PROBE_S - dead_s))
                     pending_progress_px -= fwd_speed * max(0.0, END_PROBE_S - dead_s)
@@ -965,18 +1002,21 @@ def run_line_route(
                     seen_tiles.clear()
                     _new_leg()
                     runtime.log(
-                        f"白线被树冠挡住，转镜头后发现向{'左' if found < 0 else '右'}还有路，继续沿线前进。", detail=True
+                        tr(
+                            "tree_line.canopy_turn",
+                            direction=tr('tree.dir_left') if found < 0 else tr('tree.dir_right'),
+                        ), detail=True
                     )
                     continue
 
             tc._save_trace_snapshot("03_route_end", frame)
-            runtime.log(f"终点判定：{_view_log(view)}", detail=True)
-            runtime.log(f"已沿白线走到路线终点，自动砍树完成（共完成 {trees_chopped} 处砍树点）。")
+            runtime.log(tr("tree_line.end_check", view_log=_view_log(view)), detail=True)
+            runtime.log(tr("tree_line.route_done", trees_chopped=trees_chopped))
             return TreeChoppingResult(True, trees_chopped, grid_steps, food_eaten, "route_end")
 
         if runtime.stopped:
             return TreeChoppingResult(False, trees_chopped, grid_steps, food_eaten, "stopped")
-        runtime.log(f"已达到单趟最大步数保护上限（{step_cap} 步），自动砍树停止（共完成 {trees_chopped} 处砍树点）。")
+        runtime.log(tr("tree_line.step_cap", step_cap=step_cap, trees_chopped=trees_chopped))
         return TreeChoppingResult(True, trees_chopped, grid_steps, food_eaten, "max_steps_reached")
     except tc.NavigationError:
         if runtime.stopped:

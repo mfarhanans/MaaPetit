@@ -11,6 +11,7 @@ from maa.custom_action import CustomAction
 
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.daily.runtime import Runtime
+from maapetit.agent.i18n import tr
 from maapetit.agent.registration import agent_action
 from maapetit.agent.task_control import TaskStopped
 
@@ -69,19 +70,19 @@ class CloseGameAction(CustomAction):
         graceful_wait = max(1.0, min(20.0, float(params.get("graceful_wait", 6.0))))
 
         if os.name != "nt":
-            runtime.log("Linux 端无法枚举游戏进程，关闭游戏仅支持 Windows；请手动退出游戏。")
+            runtime.log(tr("close_game.linux_unsupported"))
             return False
 
         try:
             info = runtime.controller.info
         except Exception as exc:
-            runtime.log(f"无法读取当前连接的游戏窗口信息：{exc}")
+            runtime.log(tr("close_game.window_info_failed", exc=exc))
             return False
 
         from maapetit.agent.navigation.controller import is_win32_controller_info
 
         if not is_win32_controller_info(info):
-            runtime.log("未找到已连接的 Windows 游戏窗口，跳过关闭。")
+            runtime.log(tr("close_game.no_window"))
             return True
         hwnd = info["hwnd"]
 
@@ -111,7 +112,7 @@ class CloseGameAction(CustomAction):
         kernel32.CloseHandle.restype = wintypes.BOOL
 
         if not user32.IsWindow(hwnd):
-            runtime.log("《星布谷地》窗口已关闭。")
+            runtime.log(tr("close_game.window_closed"))
             return True
 
         cls_buf = ctypes.create_unicode_buffer(257)
@@ -122,7 +123,7 @@ class CloseGameAction(CustomAction):
             user32.GetWindowTextW(hwnd, title_buf, len(title_buf))
 
         if cls_buf.value not in ALLOWED_CLASSES or not TITLE_PATTERN.fullmatch(title_buf.value):
-            runtime.log("当前连接窗口不是《星布谷地》，为安全起见未执行关闭。")
+            runtime.log(tr("close_game.wrong_window"))
             return False
 
         pid_val = wintypes.DWORD(0)
@@ -132,27 +133,27 @@ class CloseGameAction(CustomAction):
         if runtime.stopped:
             raise TaskStopped("任务已停止。")
 
-        runtime.log("正在关闭《星布谷地》游戏窗口……")
+        runtime.log(tr("close_game.closing"))
         user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
 
         deadline = wall_time.monotonic() + graceful_wait
         while wall_time.monotonic() < deadline:
             if not user32.IsWindow(hwnd) and (pid <= 0 or not _is_process_alive(kernel32, pid)):
-                runtime.log("已正常关闭《星布谷地》。")
+                runtime.log(tr("close_game.closed_graceful"))
                 return True
             _sleep_stoppable(runtime, 0.25)
 
         if force_kill and pid > 0 and _is_process_alive(kernel32, pid):
-            runtime.log("窗口未在预期时间内退出，正在强制结束《星布谷地》进程……", detail=True)
+            runtime.log(tr("close_game.force_killing"), detail=True)
             if _terminate_process(kernel32, pid):
-                runtime.log("已关闭《星布谷地》。")
+                runtime.log(tr("close_game.closed_forced"))
                 return True
-            runtime.log("未能结束《星布谷地》进程，请检查权限后手动关闭。")
+            runtime.log(tr("close_game.kill_failed"))
             return False
 
         if not user32.IsWindow(hwnd):
-            runtime.log("已关闭《星布谷地》窗口。")
+            runtime.log(tr("close_game.closed_window"))
             return True
 
-        runtime.log("已发送关闭请求，但游戏尚未退出（可在选项中开启超时强制结束）。")
+        runtime.log(tr("close_game.still_running"))
         return True
