@@ -45,7 +45,8 @@ VIP_CLAIM_GUESS = ("Claim", "Claim Now", "Confirm", "OK")  # UNVERIFIED
 # --- activity_center ----------------------------------------------------------------------------
 ACTIVITY_ALIASES = ("活动中心", "活动", "Event Center")  # "Event Center" verified (phone label)
 # Event pill names read on the real client (run 3). The Chinese pairing of the last one is unknown.
-ACTIVITY_TABS_EN = ("Seven Cups", "Planet Growth", "A Letter to Planet Tenders", "Besties Made to Match")
+# Short fragments: the left tab labels wrap over two OCR lines ("A Letter to" / "Planet Tenders") and carry commas.
+ACTIVITY_TABS_EN = ("Seven Cups", "Planet Growth", "Planet Tenders", "Letter to", "Besties")
 ACTIVITY_TABS_GUESS = ("Snowfall",)  # UNVERIFIED, from the "Season of Snowfall" name (暖冬集雪签)
 ACTIVITY_CLAIM = ("一键领取", "全部领取", "签到", "领取", "立即领取", "免费领取", "刮奖")
 ACTIVITY_CLAIM_GUESS = ("Claim All", "Claim", "Check In", "Check-in", "Scratch")  # UNVERIFIED
