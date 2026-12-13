@@ -22,8 +22,6 @@ LOG_ARGS = {"log": 0, "notify": 0, "print": 0, "write_message": 0, "diagnostic":
 # Files that still pass Chinese literals straight to a log call (path relative to agent/).
 UNMIGRATED: frozenset[str] = frozenset({
     "daily/exploration.py",
-    "daily/modules.py",
-    "daily/t1_modules.py",
 })
 
 
