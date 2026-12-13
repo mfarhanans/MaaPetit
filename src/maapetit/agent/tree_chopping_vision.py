@@ -36,6 +36,7 @@ from maapetit.agent.fishing_vision import (
     dismiss_fishing_blocking_popup,
 )
 from maapetit.agent.game_view import DisplayProfile, scale_bottom_anchored_roi
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame, MaskBool
 
 
@@ -2605,15 +2606,15 @@ def ensure_axe_equipped(
                 after_frame = runtime.capture()
 
         if vision.is_axe_equipped(after_frame, runtime=runtime):
-            runtime.log("检测到当前未手持斧头，已自动通过工具轮盘切换为斧头。")
+            runtime.log(tr("tree_vision.axe_switch"))
             return True
 
         if attempt + 1 < attempts and not runtime.stopped:
             runtime.sleep(0.22)
             recheck = runtime.capture()
             if vision.is_axe_equipped(recheck, runtime=runtime):
-                runtime.log("检测到当前未手持斧头，已自动通过工具轮盘切换为斧头。")
+                runtime.log(tr("tree_vision.axe_switch"))
                 return True
 
-    runtime.log("未能自动切换为斧头，请确认工具轮盘中已有斧头或手动手持斧头后重试。")
+    runtime.log(tr("tree_vision.axe_switch_failed"))
     return False

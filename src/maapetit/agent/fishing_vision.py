@@ -740,9 +740,9 @@ def _save_radiant_screenshot(runtime: _CatchOcrRuntime, frame: Frame | None, dir
         path = directory / f"{stamp}-{uuid4().hex[:8]}.png"
         save_image(path, frame, full_frame=mask_uid)
     except Exception as exc:
-        runtime.log(f"焕彩截图保存失败，继续钓鱼（{type(exc).__name__}）。")
+        runtime.log(tr("fishing_vision.radiant_shot_failed", error_type=type(exc).__name__))
     else:
-        runtime.log(f"已保存焕彩截图：{path.name}")
+        runtime.log(tr("fishing_vision.radiant_shot_saved", name=path.name))
 
 
 def recognize_catch_info(
@@ -2935,7 +2935,7 @@ def _dismiss_friendship_completion(runtime: RuntimeProtocol, frame: Frame, *, ma
         runtime.click(*BLOCKING_DISMISS_POINT, hold_alt=attempt > 0, post_delay=0.75)
         latest = runtime.capture()
         if not _matches_friendship_completion(runtime, latest):
-            runtime.log("已关闭「成为好友」遮罩，继续自动钓鱼。", detail=True)
+            runtime.log(tr("fishing_vision.friend_mask_closed"), detail=True)
             return True, latest
     return False, latest
 
@@ -3015,7 +3015,7 @@ def dismiss_fishing_blocking_popup(
         if runtime.stopped:
             break
         if _is_map_blocking(runtime, curr):
-            runtime.log("检测到当前处于 M 大地图界面，跳过弹窗点击避免误点地图。", detail=True)
+            runtime.log(tr("fishing_vision.map_open_skip"), detail=True)
             break
 
         if _has_friendship_completion_cue(curr) and _matches_friendship_completion(runtime, curr):
@@ -3062,7 +3062,7 @@ def dismiss_fishing_blocking_popup(
             # A pill was seen but no safe acknowledgement label was read: never click blindly.
             if not guide_hint_logged and detect_guide_confirm_popup(curr) is not None:
                 guide_hint_logged = True
-                runtime.log("检测到疑似功能引导弹窗，但未识别到安全的确认按钮文字，暂不点击。", detail=True)
+                runtime.log(tr("fishing_vision.guide_popup_unsure"), detail=True)
             break
 
         if kind == "guide_confirm":
@@ -3083,7 +3083,7 @@ def dismiss_fishing_blocking_popup(
             ):
                 continue
             dismissed_any = True
-            runtime.log("检测到功能引导弹窗遮挡画面，已自动点击确认按钮并继续挂机。", detail=True)
+            runtime.log(tr("fishing_vision.guide_popup_clicked"), detail=True)
             continue
 
         if kind in ("phone_menu", "quick_food_panel"):
@@ -3091,8 +3091,8 @@ def dismiss_fishing_blocking_popup(
             same_overlay_attempts = 0
             runtime.press_key(VK_ESCAPE, post_delay=0.60)
             dismissed_any = True
-            label = "手机菜单" if kind == "phone_menu" else "快捷食物/背包栏"
-            runtime.log(f"检测到{label}处于打开状态，已自动按 Esc 关闭并继续挂机。", detail=True)
+            label = tr("fishing.overlay_phone") if kind == "phone_menu" else tr("fishing.overlay_food_bar")
+            runtime.log(tr("fishing_vision.overlay_esc", label=label), detail=True)
             curr = runtime.capture()
             continue
 
@@ -3112,7 +3112,7 @@ def dismiss_fishing_blocking_popup(
                 runtime.press_key(VK_ESCAPE, post_delay=0.55)
             friend_summary_attempts += 1
             dismissed_any = True
-            runtime.log("检测到「好友互动总结」弹窗遮挡画面，已自动关闭并继续挂机。")
+            runtime.log(tr("fishing_vision.friend_summary_closed"))
             curr = runtime.capture()
             continue
 
@@ -3149,7 +3149,7 @@ def dismiss_fishing_blocking_popup(
                     return (False, curr)
             if step == steps - 1:
                 return (remaining_kind is None, curr)
-            runtime.log("检测到月卡/季卡每日领奖提示，已点击并重新检查画面。", detail=True)
+            runtime.log(tr("fishing_vision.monthly_prompt"), detail=True)
             dismissed_any = True
             continue
 
@@ -3170,8 +3170,8 @@ def dismiss_fishing_blocking_popup(
             runtime.click(*BLOCKING_DISMISS_ALT_POINTS[alt_idx], post_delay=0.75, hold_alt=True)
 
         dismissed_any = True
-        label = "月卡/季卡每日领奖弹窗" if kind == "monthly_card" else "获得物品/提示弹窗"
-        runtime.log(f"检测到{label}遮挡画面，已自动点击领取/关闭并继续挂机。", detail=True)
+        label = tr("fishing.overlay_monthly_card") if kind == "monthly_card" else tr("fishing.overlay_item_popup")
+        runtime.log(tr("fishing_vision.overlay_dismissed", label=label), detail=True)
         curr = runtime.capture()
     return (dismissed_any, curr)
 
@@ -3340,16 +3340,16 @@ def ensure_fishing_rod_equipped(
         runtime.sleep(0.35)
         chk = runtime.capture()
         if vision.is_fishing_rod_equipped(chk):
-            runtime.log("检测到当前已处于持竿瞄准/抛竿状态，已自动复位为空闲持竿。", detail=True)
+            runtime.log(tr("fishing_vision.rod_reset_aim"), detail=True)
             return True
         if vision.tool_tab_ready and not vision.is_tool_visible(chk):
             retract_cast_and_wait(runtime, adapter, vision)
             chk = runtime.capture()
             if vision.is_fishing_rod_equipped(chk):
-                runtime.log("检测到当前已处于抛竿/收线状态，已自动收竿复位为手持钓竿。", detail=True)
+                runtime.log(tr("fishing_vision.rod_reset_cast"), detail=True)
                 return True
         if vision.is_fishing_rod_active(chk):
-            runtime.log("检测到当前已手持钓竿（处于瞄准/抛竿状态），跳过工具轮盘切换。", detail=True)
+            runtime.log(tr("fishing_vision.rod_held_skip"), detail=True)
             return True
         curr = chk
 
@@ -3458,15 +3458,15 @@ def ensure_fishing_rod_equipped(
                 after_frame = runtime.capture()
 
         if vision.is_fishing_rod_equipped(after_frame):
-            runtime.log("检测到当前未手持钓竿，已自动通过工具轮盘切换为钓竿。")
+            runtime.log(tr("fishing_vision.rod_switch"))
             return True
 
         if _attempt + 1 < attempts and not runtime.stopped:
             runtime.sleep(0.22)
             recheck_frame = runtime.capture()
             if vision.is_fishing_rod_equipped(recheck_frame):
-                runtime.log("检测到当前未手持钓竿，已自动通过工具轮盘切换为钓竿。")
+                runtime.log(tr("fishing_vision.rod_switch"))
                 return True
 
-    runtime.log("未能自动切换为钓竿，请确认工具轮盘中已有钓竿或手动切出钓竿后重试。")
+    runtime.log(tr("fishing_vision.rod_switch_failed"))
     return False

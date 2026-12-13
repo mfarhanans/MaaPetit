@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, TypedDict
 import cv2
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame, MaskBool
 from maapetit.agent.navigation import beacon_nav as _bn
 from maapetit.agent.navigation.controller import ForegroundInput, relative_camera
@@ -54,6 +55,19 @@ _SWIPE_BY_DIR: dict[str, tuple[int, int, int, int]] = {
 }
 _DIR_DELTA = {"west": (-1, 0), "east": (1, 0), "north": (0, -1), "south": (0, 1)}
 _DIR_CN = {"west": "西", "east": "东", "north": "北", "south": "南"}
+_DIR_KEY = {
+    "west": "map_return.dir_west",
+    "east": "map_return.dir_east",
+    "north": "map_return.dir_north",
+    "south": "map_return.dir_south",
+}
+_CN_TO_DIR = {cn: name for name, cn in _DIR_CN.items()}
+
+
+def _dir_text(direction: str) -> str:
+    """Display name of a cardinal direction, given its name or its Chinese label."""
+    key = _DIR_KEY.get(direction) or _DIR_KEY.get(_CN_TO_DIR.get(direction, ""))
+    return tr(key) if key else direction
 _SPIRAL_DIRS = ("south", "west", "north", "east")
 _ARROW_GLYPHS = {"west": ("◀", "◁", "←"), "east": ("▶", "▷", "→"), "north": ("▲", "△", "↑"), "south": ("▼", "▽", "↓")}
 _ALL_GLYPHS = ("◀", "◁", "←", "▶", "▷", "→", "▲", "△", "↑", "▼", "▽", "↓")
@@ -835,13 +849,15 @@ def _walk_toward_map_bearing(
 
 def _format_coast_note(bearing: _MapCoastBearing | None, *, allow_npc_fallback: bool) -> str:
     if bearing is not None:
-        return (
-            f"，最近环海位于{bearing['direction_cn']}侧"
-            f"（方位 {bearing['bearing_deg']:.0f}°，距 {bearing['distance_px']:.0f}px）"
+        return tr(
+            "map_return.coast_note",
+            direction=_dir_text(bearing["direction_cn"]),
+            deg=bearing["bearing_deg"],
+            dist=bearing["distance_px"],
         )
     if allow_npc_fallback:
-        return "，当前视口暂未见外海边缘，回退 NPC 海岸追踪"
-    return "，当前视口暂未见外海边缘，已关闭友邻追踪回退并改走本地找海"
+        return tr("map_return.coast_none_npc")
+    return tr("map_return.coast_none_local")
 
 
 def _scan_arrival_ocean_side(
@@ -903,7 +919,7 @@ def _navigate_npc_coast_fallback(
             )
         )
     except NavigationError as exc:
-        runtime.log(f"【{label}】地图返海寻路中断（{exc}），回退本地探海。", detail=True)
+        runtime.log(tr("map_return.route_interrupted", label=tr(label), exc=exc), detail=True)
         return False
     finally:
         adapter.release()
@@ -915,7 +931,7 @@ def return_to_coast_via_map(
     *,
     player_name: str | None = None,
     segment_fn: Callable[[Frame], Frame] | None = None,
-    label: str = "海岸巡逻自动钓鱼",
+    label: str = "coastal.task_label",
     target_npc: str = "艾莎莎尼",
     allow_npc_fallback: bool = False,
     timeout_s: float = 65.0,
@@ -938,7 +954,7 @@ def return_to_coast_via_map(
         if runtime.stopped:
             return (None, False, updated_name)
         if loc["reason"] == "star_sea":
-            runtime.log(f"【{label}】检测到当前位于星海航行岛，跳过主星球 M 地图返海。", detail=True)
+            runtime.log(tr("map_return.star_sea_skip", label=tr(label)), detail=True)
             return (None, False, updated_name)
 
         bearing: _MapCoastBearing | None = None
@@ -950,8 +966,8 @@ def return_to_coast_via_map(
         if loc["found"] and loc_xy is not None:
             lx, ly = loc_xy
             map_fr = loc["frame"]
-            path_s = "→".join(_DIR_CN.get(d, d) for d in loc["swipes"]) or "当前视口"
-            mode_cn = "昵称" if loc["mode"] == "name" else "朝向箭头"
+            path_s = "→".join(_dir_text(d) for d in loc["swipes"]) or tr("map_return.viewport_current")
+            mode_cn = tr("map_return.mode_name") if loc["mode"] == "name" else tr("map_return.mode_arrow")
             if map_fr is not None:
                 bearing = find_nearest_map_coast_bearing(map_fr, (lx, ly))
                 heading_deg = estimate_map_player_heading_deg(map_fr, (lx, ly))
@@ -968,8 +984,17 @@ def return_to_coast_via_map(
                 and ((not allow_npc_fallback) or float(bearing["distance_px"]) <= NEAR_COAST_DIRECT_MAX_PX)
             ):
                 runtime.log(
-                    f"【{label}】M 地图已通过{mode_cn}定位角色（({lx:.0f}, {ly:.0f})，路径：{path_s}{coast_note}，"
-                    f"当前朝向 {heading_deg:.0f}°，转向 {delta_deg:+.0f}°），优先就近直行返回海岸。"
+                    tr(
+                        "map_return.located_direct",
+                        label=tr(label),
+                        mode_cn=mode_cn,
+                        lx=lx,
+                        ly=ly,
+                        path_s=path_s,
+                        coast_note=coast_note,
+                        heading_deg=heading_deg,
+                        delta_deg=delta_deg,
+                    )
                 )
                 closed_ok = True
                 if map_open:
@@ -987,21 +1012,45 @@ def return_to_coast_via_map(
                 if runtime.stopped:
                     return (None, False, updated_name)
                 if not arrived:
-                    miss_tail = f"回退追踪「{target_npc}」返回海边" if allow_npc_fallback else "改走本地原地找海"
-                    runtime.log(f"【{label}】就近直行探海受阻或未见近岸海面，{miss_tail}。", detail=True)
+                    miss_tail = (
+                        tr("map_return.tail_track_npc", npc=target_npc)
+                        if allow_npc_fallback
+                        else tr("map_return.tail_local")
+                    )
+                    runtime.log(tr("map_return.direct_blocked", label=tr(label), miss_tail=miss_tail), detail=True)
             elif allow_npc_fallback:
                 runtime.log(
-                    f"【{label}】M 地图已通过{mode_cn}定位角色（({lx:.0f}, {ly:.0f})，路径：{path_s}{coast_note}），"
-                    f"复用当前地图追踪「{target_npc}」返回海边。"
+                    tr(
+                        "map_return.located_track",
+                        label=tr(label),
+                        mode_cn=mode_cn,
+                        lx=lx,
+                        ly=ly,
+                        path_s=path_s,
+                        coast_note=coast_note,
+                        target_npc=target_npc,
+                    )
                 )
             else:
                 runtime.log(
-                    f"【{label}】M 地图已通过{mode_cn}定位角色（({lx:.0f}, {ly:.0f})，路径：{path_s}{coast_note}）。",
+                    tr(
+                        "map_return.located",
+                        label=tr(label),
+                        mode_cn=mode_cn,
+                        lx=lx,
+                        ly=ly,
+                        path_s=path_s,
+                        coast_note=coast_note,
+                    ),
                     detail=True,
                 )
         else:
-            miss_tail = f"直接追踪「{target_npc}」返回海边" if allow_npc_fallback else "跳过友邻追踪并改走本地找海"
-            runtime.log(f"【{label}】M 地图多环扫描未命中角色（{loc['reason']}），{miss_tail}。", detail=True)
+            miss_tail = (
+                tr("map_return.tail_direct_npc", npc=target_npc)
+                if allow_npc_fallback
+                else tr("map_return.tail_skip_npc")
+            )
+            runtime.log(tr("map_return.scan_miss", label=tr(label), loc=loc['reason'], miss_tail=miss_tail), detail=True)
 
         if not arrived:
             if not allow_npc_fallback:

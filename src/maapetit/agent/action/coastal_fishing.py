@@ -1316,7 +1316,7 @@ class CoastalFishingAction(CustomAction):
                 adapter,
                 player_name=self._cached_player_name,
                 segment_fn=lambda f: segment_coastal_scene(f, tracker=tracker)[0],
-                label="海岸巡逻自动钓鱼",
+                label="coastal.task_label",
                 **_tracker_px_per_deg_kwargs(tracker),
             )
             if updated_name:
@@ -3487,7 +3487,7 @@ class CoastalFishingAction(CustomAction):
                     adapter,
                     player_name=self._cached_player_name,
                     segment_fn=lambda f: segment_coastal_scene(f, tracker=adaptive_tracker)[0],
-                    label="海岸巡逻自动钓鱼",
+                    label="coastal.task_label",
                     **_tracker_px_per_deg_kwargs(adaptive_tracker),
                 )
                 if updated_name:
@@ -4760,7 +4760,7 @@ class CoastalFishingAction(CustomAction):
                                 ),
                                 detail=True,
                             )
-                            if not _turn_with_smooth_fallback(label="码头桥面脱困"):
+                            if not _turn_with_smooth_fallback(label=tr("coastal.label_pier_deck")):
                                 break
                             continue
                         runtime.log(
@@ -5257,11 +5257,11 @@ class CoastalFishingAction(CustomAction):
                                         detail=True,
                                     )
                                     continue
-                            if not _turn_with_smooth_fallback(label="内凹湾或礁石"):
+                            if not _turn_with_smooth_fallback(label=tr("coastal.label_concave_bay")):
                                 break
                         continue
                     if turn_in_place_ticks >= 10:
-                        if not _turn_with_smooth_fallback(label="急弯死角"):
+                        if not _turn_with_smooth_fallback(label=tr("coastal.label_sharp_corner")):
                             break
                         continue
                     runtime.sleep(0.10)
@@ -5463,7 +5463,7 @@ class CoastalFishingAction(CustomAction):
                                     shuttle_post_pass_s=shuttle_post_pass_s,
                                 )
                             )
-                            if not _turn_with_smooth_fallback(label="贴边绕码头卡路"):
+                            if not _turn_with_smooth_fallback(label=tr("coastal.label_pier_stuck")):
                                 break
                             continue
                     if (

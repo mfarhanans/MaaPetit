@@ -23,19 +23,9 @@ LOG_ARGS = {"log": 0, "notify": 0, "print": 0, "write_message": 0, "diagnostic":
 UNMIGRATED: frozenset[str] = frozenset({
     "action/tree_chopping.py",
     "action/tree_chopping_line_route.py",
-    "claim_assist.py",
-    "coastal_vision.py",
     "daily/exploration.py",
     "daily/modules.py",
     "daily/t1_modules.py",
-    "diagnostics.py",
-    "fishing_vision.py",
-    "food_vision.py",
-    "navigation/beacon_nav.py",
-    "navigation/map_return.py",
-    "network_recovery.py",
-    "task_control.py",
-    "tree_chopping_vision.py",
 })
 
 

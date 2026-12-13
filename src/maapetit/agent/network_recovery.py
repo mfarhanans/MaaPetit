@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.client_config import node_action_params
 from maapetit.agent.task_control import task_time
@@ -799,8 +800,7 @@ class NetworkReconnectGuard:
         ready_interval_s = min(0.5, max_wait_s * 0.08)
 
         runtime.log(
-            f"检测到网络波动/断线弹窗，正在尝试点击「重新连接」返回世界"
-            f"（短时间第 {attempt_no}/{self._config.max_retries} 次，最长等待 {int(round(max_wait_s))} 秒）……"
+            tr("network.popup", attempt_no=attempt_no, max_retries=self._config.max_retries, wait_s=int(round(max_wait_s)))
         )
         # Always hold Alt when clicking the disconnect dialog so a locked 3D camera cursor never
         # swallows the first click and every reconnect click is strictly counted against max_retries.
@@ -853,8 +853,7 @@ class NetworkReconnectGuard:
                     self._retry_timestamps.append(now)
                     attempt_no = len(self._retry_timestamps)
                     runtime.log(
-                        f"重连期间再次出现网络波动/断线弹窗，继续尝试「重新连接」"
-                        f"（短时间第 {attempt_no}/{self._config.max_retries} 次）……"
+                        tr("network.popup_again", attempt_no=attempt_no, max_retries=self._config.max_retries)
                     )
                     last_modal_click_at = now
                     runtime.click(
@@ -899,7 +898,7 @@ class NetworkReconnectGuard:
                 if (now - last_title_click_at) >= 2.0:
                     center = _valid_hit_center(title_hit) or (640, 590)
                     title_click_attempts += 1
-                    runtime.log(f"断线重连已回到标题界面，正在点击「{title_hit.text or '进入游戏'}」返回世界……")
+                    runtime.log(tr("network.title_click", button=title_hit.text or tr('network.enter_game')))
                     last_title_click_at = now
                     runtime.click(
                         center[0],
@@ -923,7 +922,7 @@ class NetworkReconnectGuard:
                     ready_streak += 1
                     last_ready_at = now
                 if ready_streak >= 2:
-                    runtime.log("网络断线已重新连接并成功回到游戏主界面，继续执行任务。")
+                    runtime.log(tr("network.reconnected"))
                     return NetworkRecovered(
                         frame=curr,
                         retries_in_window=len(self._retry_timestamps),

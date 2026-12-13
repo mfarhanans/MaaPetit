@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 
 from maapetit.agent.daily.runtime import RESOURCE
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 
 # Calibrated 1280x720 ROIs for 足迹手册 (Loomi Footprints).
@@ -953,7 +954,7 @@ def _wait_daily_orbit_badge(
                 return (frame, [])
         if driver.now() >= deadline:
             if tab_has_badge:
-                driver.log("「每日」页签显示待领角标，但未在等待时间内检测到右侧奖励气泡角标。", detail=True)
+                driver.log(tr("claim_assist.daily_badge_missing"), detail=True)
             return (frame, [])
         prev_frame = frame
         if not driver.sleep(0.35):
@@ -1291,29 +1292,29 @@ def _skip_encyclopedia_settle_record(
     prefer_esc = driver.can_press_key and not driver.use_background_input
     if prefer_esc:
         if attempt % 2 == 0 and driver.press_key(27, 0.85):
-            return "按 Esc "
+            return tr("claim_assist.skip_esc")
         if skip_hit is not None:
             driver.click_box(skip_hit.box, 0.85)
-            return "点击「跳过」"
+            return tr("claim_assist.skip_click_skip")
         if attempt >= 3 and card_hit is not None and "下一个" in card_hit.text:
             driver.click_box(card_hit.box, 0.85)
-            return "点击「下一个」"
+            return tr("claim_assist.skip_click_next")
         sx, sy = _right_anchored_point(frame, ENCYCLOPEDIA_SETTLE_SKIP_PT)
         driver.click(sx, sy, 0.85)
-        return "点击右上角跳过区域"
+        return tr("claim_assist.skip_click_area")
 
     # Background mode or callers without key-input support: prefer clicking 「跳过」 directly.
     if skip_hit is not None and (not driver.can_press_key or attempt % 2 == 0):
         driver.click_box(skip_hit.box, 0.85)
-        return "点击「跳过」"
+        return tr("claim_assist.skip_click_skip")
     if driver.can_press_key and driver.press_key(27, 0.85):
-        return "按 Esc "
+        return tr("claim_assist.skip_esc")
     if card_hit is not None and "下一个" in card_hit.text and attempt >= 2:
         driver.click_box(card_hit.box, 0.85)
-        return "点击「下一个」"
+        return tr("claim_assist.skip_click_next")
     sx, sy = _right_anchored_point(frame, ENCYCLOPEDIA_SETTLE_SKIP_PT)
     driver.click(sx, sy, 0.85)
-    return "点击右上角跳过区域"
+    return tr("claim_assist.skip_click_area")
 
 
 def _settle_encyclopedia_value_intro(driver: _ClaimDriver, *, max_wait: float = 15.0) -> Frame | None:
@@ -1342,7 +1343,7 @@ def _settle_encyclopedia_value_intro(driver: _ClaimDriver, *, max_wait: float = 
         if confirm_hit is not None and confirm_clicks < 4:
             driver.click_box(confirm_hit.box, 0.9)
             confirm_clicks += 1
-            driver.log("检测到万象收藏值新增记录结算界面，已自动点击「确认」。", detail=True)
+            driver.log(tr("claim_assist.omnidex_confirm"), detail=True)
             prev_frame = None
             quiet_polls = 0
             splash_polls = 0
@@ -1360,7 +1361,7 @@ def _settle_encyclopedia_value_intro(driver: _ClaimDriver, *, max_wait: float = 
                 attempt=skip_attempts,
             )
             skip_attempts += 1
-            driver.log(f"检测到万象收藏值单条记录结算界面，已自动{mode}跳过。", detail=True)
+            driver.log(tr("claim_assist.omnidex_skip", mode=mode), detail=True)
             prev_frame = None
             quiet_polls = 0
             splash_polls = 0
@@ -1383,7 +1384,7 @@ def _settle_encyclopedia_value_intro(driver: _ClaimDriver, *, max_wait: float = 
                 driver.click(fw // 2, min(fh - 40, 660), 0.75)
                 splash_clicks += 1
                 splash_polls = 0
-                driver.log("检测到万象收藏值新增记录提示界面，已自动点击继续。", detail=True)
+                driver.log(tr("claim_assist.omnidex_continue"), detail=True)
                 prev_frame = None
                 frame = driver.capture()
                 continue
@@ -2145,7 +2146,7 @@ def maybe_claim_hud_footprints(
     if not opened:
         returned = _close_footprints_to_main_hud(runtime) if not runtime.stopped else False
         state.cooldown_until = float(now_fn()) + open_fail_cooldown_s
-        runtime.log("检测到右上角「络米足迹」角标但未能打开界面，已跳过并暂缓检测。", detail=True)
+        runtime.log(tr("claim_assist.footprints_open_failed"), detail=True)
         return HudFootprintsClaimResult(
             triggered=True,
             returned_to_hud=returned,
@@ -2167,10 +2168,10 @@ def maybe_claim_hud_footprints(
         state.cooldown_until = float(now_fn()) + after_claim_cooldown_s
         if claimed_daily > 0:
             runtime.log(
-                f"检测到右上角「络米足迹」可领奖，已顺手领取 {total} 项（常驻 {claimed_perm}，每日 {claimed_daily}），继续钓鱼。"
+                tr("claim_assist.footprints_claimed_split", total=total, claimed_perm=claimed_perm, claimed_daily=claimed_daily)
             )
         else:
-            runtime.log(f"检测到右上角「络米足迹」可领奖，已顺手领取 {total} 项奖励，继续钓鱼。")
+            runtime.log(tr("claim_assist.footprints_claimed", total=total))
         return HudFootprintsClaimResult(
             triggered=True,
             claimed_perm=claimed_perm,
@@ -2180,7 +2181,7 @@ def maybe_claim_hud_footprints(
         )
 
     state.cooldown_until = float(now_fn()) + zero_claim_cooldown_s
-    runtime.log("打开「络米足迹」后未检测到可领奖励，5 分钟内暂停重复检测。", detail=True)
+    runtime.log(tr("claim_assist.footprints_none"), detail=True)
     return HudFootprintsClaimResult(
         triggered=True,
         claimed_perm=0,
