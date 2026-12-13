@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { resolveDevProjectFile } from '../devProjectFiles';
 import { formatDuration } from '../src/components/FishingReportPanel';
 import { computeAnchoredPopoverStyle } from '../src/components/shell/popoverPosition';
@@ -13,6 +13,18 @@ import { starMaps } from '../src/utils/handbookStarsea';
 import { applyTheme } from '../src/themes';
 import { InstallConfirmModal } from '../src/components/InstallConfirmModal';
 import { useAppStore } from '../src/stores/appStore';
+
+// The shared i18n stub returns bare keys; resolve against the real zh-CN locale so output text is asserted.
+vi.mock('@/i18n', async () => {
+  const { default: zhCN } = await import('../src/i18n/locales/zh-CN');
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], zhCN);
+    return typeof value === 'string'
+      ? value.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+      : key;
+  };
+  return { default: { language: 'zh-CN', t } };
+});
 
 describe('devProjectFiles path whitelist & security boundaries', () => {
   let tmpRoot = '';

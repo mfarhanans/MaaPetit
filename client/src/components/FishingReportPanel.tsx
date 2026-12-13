@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import i18n from '@/i18n';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import {
   countFishMapByRarity,
@@ -35,6 +36,7 @@ import {
   type FishingProfitSettings,
 } from '@/utils/fishingProfit';
 import { reconcileStaleRunningDays } from '@/utils/fishingSessionStatus';
+import { formatMonthLabel, uiLocale } from '@/utils/uiLocale';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FishingProfitCard } from './FishingProfitCard';
 import { Segmented } from './ui/FeaturePage';
@@ -216,59 +218,60 @@ export interface FishingStatsResponse {
   };
 }
 
-export const MODE_META: Record<
-  FishingMode,
-  { label: string; shortLabel: string; desc: string; tone: string }
-> = {
-  spot: {
-    label: '定点自动钓鱼',
-    shortLabel: '定点钓鱼',
-    desc: '原地抛竿、可选落点瞄准鱼影与红线控线',
-    tone: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  },
-  coastal: {
-    label: '海岸巡逻自动钓鱼',
-    shortLabel: '海岸巡逻',
-    desc: '沿海岸线自动巡逻搜寻鱼影并闭环瞄准抛竿',
-    tone: 'bg-accent/15 text-accent',
-  },
-  bazaar_bridge: {
-    label: '星空街市绕桥钓鱼',
-    shortLabel: '街市绕桥',
-    desc: '拱桥四点位自动巡游、抢鱼回避与闭环垂钓',
-    tone: 'bg-purple-500/15 text-purple-700 dark:text-purple-300',
-  },
-  assist: {
-    label: '常驻辅助自动提竿',
-    shortLabel: '常驻提竿',
-    desc: '手动抛竿期间自动检测咬钩、控线收竿并记录渔获',
-    tone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  },
+interface FishingModeMeta {
+  label: string;
+  shortLabel: string;
+  desc: string;
+  tone: string;
+}
+
+function fishingModeMeta(mode: FishingMode, tone: string): FishingModeMeta {
+  const text = (field: string) => i18n.t(`fishStats.mode.${mode}.${field}`);
+  // Getters keep the labels in step with the active UI language.
+  return {
+    get label() {
+      return text('label');
+    },
+    get shortLabel() {
+      return text('shortLabel');
+    },
+    get desc() {
+      return text('desc');
+    },
+    tone,
+  };
+}
+
+export const MODE_META: Record<FishingMode, FishingModeMeta> = {
+  spot: fishingModeMeta('spot', 'bg-sky-500/15 text-sky-700 dark:text-sky-300'),
+  coastal: fishingModeMeta('coastal', 'bg-accent/15 text-accent'),
+  bazaar_bridge: fishingModeMeta('bazaar_bridge', 'bg-purple-500/15 text-purple-700 dark:text-purple-300'),
+  assist: fishingModeMeta('assist', 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'),
 };
 
 export function formatDuration(seconds: number): string {
   const safe = Math.max(0, Math.round(seconds));
-  if (safe < 60) return `${safe} 秒`;
+  if (safe < 60) return i18n.t('fishStats.durationSeconds', { count: safe });
   const totalMinutes = Math.max(1, Math.round(safe / 60));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes} 分钟`;
-  if (minutes === 0) return `${hours} 小时`;
-  return `${hours} 小时 ${minutes} 分钟`;
+  if (hours === 0) return i18n.t('fishStats.durationMinutes', { count: minutes });
+  if (minutes === 0) return i18n.t('fishStats.durationHours', { count: hours });
+  return i18n.t('fishStats.durationHoursMinutes', { hours, minutes });
 }
 
 export function formatTimeOnly(iso?: string | null): string {
   if (!iso) return '--:--:--';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso.slice(11, 19) || iso;
-  return date.toLocaleTimeString('zh-CN', { hour12: false });
+  return date.toLocaleTimeString(uiLocale(), { hour12: false });
 }
 
 export function formatDateTime(iso?: string | null): string {
-  if (!iso) return '暂无记录';
+  if (!iso) return i18n.t('fishStats.noRecord');
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('zh-CN', { hour12: false });
+  return date.toLocaleString(uiLocale(), { hour12: false });
 }
 
 export function calcCatchesPerHour(catches: number, durationSecs: number): number {
@@ -292,11 +295,6 @@ function shiftMonth(monthKey: string, delta: number): string {
   const [y, m] = monthKey.split('-').map(Number);
   const d = new Date(Date.UTC(y, (m || 1) - 1 + delta, 1));
   return d.toISOString().slice(0, 7);
-}
-
-function formatMonthLabel(monthKey: string): string {
-  const [y, m] = monthKey.split('-').map(Number);
-  return `${y} 年 ${m} 月`;
 }
 
 function formatCompactCount(val: number): string {
