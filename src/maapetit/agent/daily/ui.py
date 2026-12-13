@@ -295,8 +295,8 @@ class GameUI:
                 return False
         if self._click_label(labels, post_delay=post_delay):
             return True
-        # Phone desktop may have a second page; try one horizontal swipe.
-        self.runtime.swipe(960, 360, 320, 360, duration_ms=350, end_hold_ms=0, post_delay=0.6)
+        # The phone grid scrolls vertically (Map, Camera, Album... sit below the first screen).
+        self.runtime.swipe(290, 540, 290, 250, duration_ms=350, end_hold_ms=0, post_delay=0.8)
         return self._click_label(labels, post_delay=post_delay)
 
     def close_page(self, steps: int = 1) -> None:
