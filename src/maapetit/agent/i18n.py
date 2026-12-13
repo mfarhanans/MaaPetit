@@ -4,9 +4,12 @@ The GUI already exports its interface language to every agent process as
 ``PI_CLIENT_LANGUAGE`` (ProjectInterface v2: ``zh_cn``, ``zh_tw``, ``en_us``,
 ``ja_jp``, ``ko_kr``), see ``client/src/utils/piEnv.ts``. ``tr`` reads it, so the agent
 needs no extra channel. Mirroring ``interface.json``, ``zh_*`` selects the Chinese
-catalog and every other language the English one. When the variable is missing or
-empty (older clients, tests, direct runs) the Chinese catalog is used, so behaviour
-stays as it was before translation.
+catalog and every other language the English one.
+
+Some agent processes start without the variable (the ``start_game`` pretask, older
+clients, direct runs). Then the language the GUI saved in ``config/mxu-MaaPetit.json``
+(``settings.language``, e.g. ``en-US``) is used. Only when that is missing or unreadable
+too is the Chinese catalog used, so behaviour stays as it was before translation.
 
 Catalogs are ``resource/i18n/agent.<lang>.json``: flat ``key -> text`` maps, separate
 from the GUI dictionaries because they are never shown by the front end. Texts use
@@ -27,11 +30,31 @@ from maapetit.paths import app_root
 ENV_VAR = "PI_CLIENT_LANGUAGE"
 DEFAULT_LANGUAGE = "zh_cn"
 ENGLISH = "en_us"
+CONFIG_FILE = ("config", "mxu-MaaPetit.json")
+
+
+@cache
+def config_language() -> str:
+    """Return the GUI language saved in the client config (``settings.language``), or ``""``.
+
+    Read once per process and never raises: a missing, unreadable or malformed config
+    yields ``""``. Nothing else is taken from the file.
+    """
+    try:
+        data = json.loads(app_root().joinpath(*CONFIG_FILE).read_text(encoding="utf-8-sig"))
+        value = data["settings"]["language"]
+    except (OSError, ValueError, LookupError, TypeError):
+        return ""
+    return value.strip() if isinstance(value, str) else ""
 
 
 def current_language() -> str:
-    """Return the catalog language for this process: ``zh_cn`` or ``en_us``."""
-    raw = os.environ.get(ENV_VAR, "").strip().lower().replace("-", "_")
+    """Return the catalog language for this process: ``zh_cn`` or ``en_us``.
+
+    ``PI_CLIENT_LANGUAGE`` wins; when it is missing or empty the saved GUI language is used.
+    """
+    raw = os.environ.get(ENV_VAR, "").strip() or config_language()
+    raw = raw.lower().replace("-", "_")
     if not raw or raw.startswith("zh"):
         return DEFAULT_LANGUAGE
     return ENGLISH

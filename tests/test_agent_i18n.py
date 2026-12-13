@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from string import Formatter
 import re
+import tempfile
 import unittest
 from unittest import mock
 
@@ -94,6 +95,12 @@ class CatalogTests(unittest.TestCase):
 
 
 class TranslatorTests(unittest.TestCase):
+    def setUp(self):
+        # Keep these cases independent of any client config on the test machine.
+        patcher = mock.patch.object(i18n, "config_language", return_value="")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     CATALOGS = {
         "zh_cn": {"a.b": "你好 {name}", "a.only_zh": "仅中文", "a.fmt": "{n:.1f} 秒", "a.plain": "括号{}"},
         "en_us": {"a.b": "Hello {name}", "a.fmt": "{n:.1f} s", "a.plain": "braces{}"},
@@ -186,6 +193,56 @@ class SourceTests(unittest.TestCase):
         constants = {node.value for _, tree in _agent_trees() for node in ast.walk(tree)
                      if isinstance(node, ast.Constant) and isinstance(node.value, str)}
         self.assertEqual(sorted(set(_catalog("zh_cn")) - constants), [], "unused catalog keys")
+
+
+class ConfigLanguageFallbackTests(unittest.TestCase):
+    """Agent processes started without PI_CLIENT_LANGUAGE use the saved GUI language."""
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(i18n, "app_root", return_value=self.root))
+        self.enterContext(mock.patch.object(i18n, "load_catalog", side_effect=_catalog))
+        env = self.enterContext(mock.patch.dict(os.environ))
+        env.pop(i18n.ENV_VAR, None)
+        i18n.config_language.cache_clear()
+        self.addCleanup(i18n.config_language.cache_clear)
+
+    def _write_config(self, text: str) -> None:
+        path = self.root / "config" / "mxu-MaaPetit.json"
+        path.parent.mkdir()
+        path.write_text(text, encoding="utf-8")
+
+    def test_missing_env_uses_config_language(self):
+        self._write_config(json.dumps({"settings": {"language": "en-US"}}))
+        self.assertEqual(i18n.current_language(), "en_us")
+        self.assertEqual(i18n.tr("start_game.detecting"), _catalog("en_us")["start_game.detecting"])
+
+    def test_empty_env_uses_config_language(self):
+        self._write_config(json.dumps({"settings": {"language": "en-US"}}))
+        os.environ[i18n.ENV_VAR] = "  "
+        self.assertEqual(i18n.current_language(), "en_us")
+
+    def test_chinese_config_language(self):
+        self._write_config(json.dumps({"settings": {"language": "zh-CN"}}))
+        self.assertEqual(i18n.current_language(), "zh_cn")
+
+    def test_env_wins_over_config(self):
+        self._write_config(json.dumps({"settings": {"language": "en-US"}}))
+        os.environ[i18n.ENV_VAR] = "zh_cn"
+        self.assertEqual(i18n.current_language(), "zh_cn")
+
+    def test_unusable_config_falls_back_to_chinese(self):
+        cases = {"missing": None, "corrupt": "{not json", "not an object": "[1]",
+                 "no settings": "{}", "settings not an object": '{"settings": 3}',
+                 "language not a string": '{"settings": {"language": 7}}'}
+        for name, text in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp,                     mock.patch.object(i18n, "app_root", return_value=Path(tmp)):
+                self.root = Path(tmp)
+                if text is not None:
+                    self._write_config(text)
+                i18n.config_language.cache_clear()
+                self.assertEqual(i18n.current_language(), "zh_cn")
+                self.assertIsInstance(i18n.tr("start_game.detecting"), str)
 
 
 if __name__ == "__main__":
