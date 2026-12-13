@@ -2173,7 +2173,7 @@ export const useAppStore = create<AppState>()(
     },
     saveMirrorChyanCdk: async (cdk) => {
       const trimmed = cdk.trim();
-      if (!trimmed) throw new Error('CDK 不能为空');
+      if (!trimmed) throw new Error(i18n.t('common.mirrorChyanCdkRequired'));
       await flushPendingConfigBeforeCredentialChange();
       const status = await setCredential('cdk', trimmed);
       delete legacyCredentialFields.cdk;
@@ -2195,7 +2195,7 @@ export const useAppStore = create<AppState>()(
     },
     saveMirrorChyanGithubPat: async (githubPat) => {
       const trimmed = githubPat.trim();
-      if (!trimmed) throw new Error('GitHub Token 不能为空');
+      if (!trimmed) throw new Error(i18n.t('common.githubTokenRequired'));
       await flushPendingConfigBeforeCredentialChange();
       const status = await setCredential('githubPat', trimmed);
       delete legacyCredentialFields.githubPat;

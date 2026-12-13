@@ -189,8 +189,9 @@ export function periodCompleted(data: AccountView | null, task: string, targetSt
 }
 export function periodTaskLabel(task: string, completed: boolean, selected: boolean): string | null {
   if (!requiredItems[task]) return null;
-  const period = task === 'crown' ? '本期' : task === 'weekly_free_gifts' ? '本周' : '本月';
-  return completed ? `${period}已完成` : selected ? `${period}将运行` : `${period}未勾选`;
+  const period = task === 'crown' ? 'crown' : task === 'weekly_free_gifts' ? 'weekly' : 'monthly';
+  const state = completed ? 'Completed' : selected ? 'WillRun' : 'Unchecked';
+  return i18n.t(`taskItem.period.${period}${state}`);
 }
 
 let pending: Promise<AccountView> | null = null;

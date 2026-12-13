@@ -457,6 +457,8 @@ export default {
     done: '完了',
     more: 'その他',
     backToTaskList: 'タスク一覧に戻る',
+    mirrorChyanCdkRequired: 'CDK を入力してください',
+    githubTokenRequired: 'GitHub トークンを入力してください',
   },
 
   // タイトルバー
@@ -808,6 +810,33 @@ export default {
     incompatibleController: '現在のコントローラーに対応していません',
     incompatibleResource: '現在のリソースに対応していません',
     supportedControllers: 'のみ対応: {{controllers}}',
+    crown: {
+      completed: '今期 {{stars}}/{{total}} 星 · 完了',
+      claimable: '今期 {{stars}}/{{total}} 星 · 報酬受取待ち',
+      willChallenge: '今期 {{stars}}/{{total}} 星 · 挑戦予定',
+      unchecked: '今期 {{stars}}/{{total}} 星 · 未選択',
+    },
+    period: {
+      crownCompleted: '今期は完了',
+      crownWillRun: '今期は実行予定',
+      crownUnchecked: '今期は未選択',
+      weeklyCompleted: '今週は完了',
+      weeklyWillRun: '今週は実行予定',
+      weeklyUnchecked: '今週は未選択',
+      monthlyCompleted: '今月は完了',
+      monthlyWillRun: '今月は実行予定',
+      monthlyUnchecked: '今月は未選択',
+    },
+    accountStateFailed: 'アカウント状態の読み取りに失敗しました：{{error}}',
+    accountStateFailedShort: '状態の読み取りに失敗',
+    periodDoneHint: '選択は維持され、現在の期間は自動でスキップされ、次の期間に自動で再開されます。',
+    periodRecheckHint: '実行前にもう一度アカウント状態を読み取ります。',
+    optionsReadOnlyWhileRunning: '実行中はパラメータは読み取り専用です。停止すると編集できます',
+    currentStep: '現在のステップ',
+    queueProgress: 'キューの進行',
+    queuePosition: '{{index}} / {{total}} 件目',
+    elapsed: '経過時間',
+    noExtraOptionsNamed: '{{name}} · 追加パラメータなし',
   },
 
   // オプション

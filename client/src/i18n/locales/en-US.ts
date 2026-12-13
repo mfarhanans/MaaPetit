@@ -457,6 +457,8 @@ export default {
     done: 'Done',
     more: 'More',
     backToTaskList: 'Back to task list',
+    mirrorChyanCdkRequired: 'CDK cannot be empty',
+    githubTokenRequired: 'GitHub token cannot be empty',
   },
 
   // Title bar
@@ -808,6 +810,33 @@ export default {
     incompatibleController: 'Not supported by current controller',
     incompatibleResource: 'Not supported by current resource',
     supportedControllers: 'Only: {{controllers}}',
+    crown: {
+      completed: 'This period {{stars}}/{{total}} stars · Done',
+      claimable: 'This period {{stars}}/{{total}} stars · Reward ready',
+      willChallenge: 'This period {{stars}}/{{total}} stars · Will challenge',
+      unchecked: 'This period {{stars}}/{{total}} stars · Not selected',
+    },
+    period: {
+      crownCompleted: 'Done this period',
+      crownWillRun: 'Runs this period',
+      crownUnchecked: 'Not selected this period',
+      weeklyCompleted: 'Done this week',
+      weeklyWillRun: 'Runs this week',
+      weeklyUnchecked: 'Not selected this week',
+      monthlyCompleted: 'Done this month',
+      monthlyWillRun: 'Runs this month',
+      monthlyUnchecked: 'Not selected this month',
+    },
+    accountStateFailed: 'Could not read account state: {{error}}',
+    accountStateFailedShort: 'State read failed',
+    periodDoneHint: 'Stays selected; skipped automatically for the current period and resumed in the next.',
+    periodRecheckHint: 'Account state is read again before running.',
+    optionsReadOnlyWhileRunning: 'Options are read-only while running; stop to edit',
+    currentStep: 'Current step',
+    queueProgress: 'Queue progress',
+    queuePosition: 'Task {{index}} of {{total}}',
+    elapsed: 'Time elapsed',
+    noExtraOptionsNamed: '{{name}} · No extra options',
   },
 
   // Options

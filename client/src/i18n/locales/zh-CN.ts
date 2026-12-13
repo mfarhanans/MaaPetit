@@ -457,6 +457,8 @@ export default {
     done: '完成',
     more: '更多',
     backToTaskList: '返回任务列表',
+    mirrorChyanCdkRequired: 'CDK 不能为空',
+    githubTokenRequired: 'GitHub Token 不能为空',
   },
 
   // 标题栏
@@ -799,6 +801,33 @@ export default {
     incompatibleController: '不支持当前控制器',
     incompatibleResource: '不支持当前资源',
     supportedControllers: '仅支持: {{controllers}}',
+    crown: {
+      completed: '本期 {{stars}}/{{total}} 星 · 已完成',
+      claimable: '本期 {{stars}}/{{total}} 星 · 待领奖',
+      willChallenge: '本期 {{stars}}/{{total}} 星 · 将挑战',
+      unchecked: '本期 {{stars}}/{{total}} 星 · 未勾选',
+    },
+    period: {
+      crownCompleted: '本期已完成',
+      crownWillRun: '本期将运行',
+      crownUnchecked: '本期未勾选',
+      weeklyCompleted: '本周已完成',
+      weeklyWillRun: '本周将运行',
+      weeklyUnchecked: '本周未勾选',
+      monthlyCompleted: '本月已完成',
+      monthlyWillRun: '本月将运行',
+      monthlyUnchecked: '本月未勾选',
+    },
+    accountStateFailed: '账号状态读取失败：{{error}}',
+    accountStateFailedShort: '状态读取失败',
+    periodDoneHint: '保留勾选，当前周期自动跳过；下个周期自动恢复。',
+    periodRecheckHint: '执行前会再次读取账号状态。',
+    optionsReadOnlyWhileRunning: '运行期间参数只读，停止后可修改',
+    currentStep: '当前环节',
+    queueProgress: '队列进度',
+    queuePosition: '第 {{index}} / {{total}} 项',
+    elapsed: '已运行时长',
+    noExtraOptionsNamed: '{{name}} · 无额外参数',
   },
 
   // 选项

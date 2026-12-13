@@ -188,7 +188,7 @@ describe('appStore credential migration', () => {
     markReady();
     await assert.rejects(
       () => useAppStore.getState().saveMirrorChyanCdk('   '),
-      /CDK 不能为空/,
+      /common.mirrorChyanCdkRequired/,
     );
     assert.deepEqual(h.calls, []);
   });

@@ -457,6 +457,8 @@ export default {
     done: '完成',
     more: '更多',
     backToTaskList: '返回任務列表',
+    mirrorChyanCdkRequired: 'CDK 不能為空',
+    githubTokenRequired: 'GitHub Token 不能為空',
   },
 
   // 標題列
@@ -800,6 +802,33 @@ export default {
     incompatibleController: '不支援目前控制器',
     incompatibleResource: '不支援目前資源',
     supportedControllers: '僅支援: {{controllers}}',
+    crown: {
+      completed: '本期 {{stars}}/{{total}} 星 · 已完成',
+      claimable: '本期 {{stars}}/{{total}} 星 · 待領獎',
+      willChallenge: '本期 {{stars}}/{{total}} 星 · 將挑戰',
+      unchecked: '本期 {{stars}}/{{total}} 星 · 未勾選',
+    },
+    period: {
+      crownCompleted: '本期已完成',
+      crownWillRun: '本期將執行',
+      crownUnchecked: '本期未勾選',
+      weeklyCompleted: '本週已完成',
+      weeklyWillRun: '本週將執行',
+      weeklyUnchecked: '本週未勾選',
+      monthlyCompleted: '本月已完成',
+      monthlyWillRun: '本月將執行',
+      monthlyUnchecked: '本月未勾選',
+    },
+    accountStateFailed: '帳號狀態讀取失敗：{{error}}',
+    accountStateFailedShort: '狀態讀取失敗',
+    periodDoneHint: '保留勾選，目前週期自動跳過；下個週期自動恢復。',
+    periodRecheckHint: '執行前會再次讀取帳號狀態。',
+    optionsReadOnlyWhileRunning: '執行期間參數唯讀，停止後可修改',
+    currentStep: '目前環節',
+    queueProgress: '佇列進度',
+    queuePosition: '第 {{index}} / {{total}} 項',
+    elapsed: '已執行時長',
+    noExtraOptionsNamed: '{{name}} · 無額外參數',
   },
 
   // 選項

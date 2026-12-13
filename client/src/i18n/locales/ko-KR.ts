@@ -457,6 +457,8 @@ export default {
     done: '완료',
     more: '더보기',
     backToTaskList: '작업 목록으로 돌아가기',
+    mirrorChyanCdkRequired: 'CDK를 입력하세요',
+    githubTokenRequired: 'GitHub 토큰을 입력하세요',
   },
 
   // 타이틀바
@@ -804,6 +806,33 @@ export default {
     incompatibleController: '현재 컨트롤러에서 지원되지 않음',
     incompatibleResource: '현재 리소스에서 지원되지 않음',
     supportedControllers: '지원 대상: {{controllers}}',
+    crown: {
+      completed: '이번 기간 {{stars}}/{{total}} 별 · 완료',
+      claimable: '이번 기간 {{stars}}/{{total}} 별 · 보상 수령 대기',
+      willChallenge: '이번 기간 {{stars}}/{{total}} 별 · 도전 예정',
+      unchecked: '이번 기간 {{stars}}/{{total}} 별 · 선택 안 됨',
+    },
+    period: {
+      crownCompleted: '이번 기간 완료',
+      crownWillRun: '이번 기간 실행 예정',
+      crownUnchecked: '이번 기간 선택 안 됨',
+      weeklyCompleted: '이번 주 완료',
+      weeklyWillRun: '이번 주 실행 예정',
+      weeklyUnchecked: '이번 주 선택 안 됨',
+      monthlyCompleted: '이번 달 완료',
+      monthlyWillRun: '이번 달 실행 예정',
+      monthlyUnchecked: '이번 달 선택 안 됨',
+    },
+    accountStateFailed: '계정 상태를 읽지 못했습니다: {{error}}',
+    accountStateFailedShort: '상태 읽기 실패',
+    periodDoneHint: '선택은 유지되며 현재 기간에는 자동으로 건너뛰고 다음 기간에 자동으로 재개됩니다.',
+    periodRecheckHint: '실행 전에 계정 상태를 다시 읽습니다.',
+    optionsReadOnlyWhileRunning: '실행 중에는 옵션이 읽기 전용입니다. 중지하면 수정할 수 있습니다',
+    currentStep: '현재 단계',
+    queueProgress: '대기열 진행',
+    queuePosition: '{{index}} / {{total}}번째',
+    elapsed: '경과 시간',
+    noExtraOptionsNamed: '{{name}} · 추가 옵션 없음',
   },
 
   // 옵션
