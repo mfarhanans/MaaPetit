@@ -213,15 +213,24 @@ class FishingAction(CustomAction):
         loop_steps = 0
         post_eat_hunger_grace_until = -1e9
 
-        def _summary(ending: str) -> str:
-            reason_tag = "" if ending == "已停止" else format_stop_reason_tag(stop_reason)
-            eat_note_end = f"，自动进食 {eats} 次" if eats > 0 else ""
-            fp_note_end = f"，顺手领足迹 {footprints_state.total_claimed} 项" if footprints_state.total_claimed > 0 else ""
+        def _summary(stopped: bool) -> str:
+            ending = tr("fishing.ending_stopped") if stopped else tr("fishing.ending_finished")
+            reason_tag = "" if stopped else format_stop_reason_tag(stop_reason)
+            eat_note_end = tr("fishing.sum_eat", n=eats) if eats > 0 else ""
+            fp_note_end = (
+                tr("fishing.sum_footprints", n=footprints_state.total_claimed)
+                if footprints_state.total_claimed > 0
+                else ""
+            )
             harvest_summary = format_harvest_summary(harvest_counts, catches, fish_rarity=stats_tracker.fish_rarity)
-            harvest_note = f"；渔获统计：{harvest_summary}" if harvest_summary else ""
-            return (
-                f"定点自动钓鱼{ending}{reason_tag}：共抛竿 {casts} 次，完成收竿 {catches} 次"
-                f"{eat_note_end}{fp_note_end}{harvest_note}。"
+            harvest_note = tr("fishing.sum_harvest", summary=harvest_summary) if harvest_summary else ""
+            return tr(
+                "fishing.summary",
+                ending=ending,
+                reason_tag=reason_tag,
+                casts=casts,
+                catches=catches,
+                tail=f"{eat_note_end}{fp_note_end}{harvest_note}",
             )
 
         try:
@@ -832,10 +841,10 @@ class FishingAction(CustomAction):
                 reel_failures=reel_failures,
             )
             if runtime.stopped and casts > 0:
-                runtime.log(_summary("已停止"), after_stop=True)
+                runtime.log(_summary(True), after_stop=True)
 
         if network_error_reason:
             return False
 
-        runtime.log(_summary("结束"))
+        runtime.log(_summary(False))
         return True

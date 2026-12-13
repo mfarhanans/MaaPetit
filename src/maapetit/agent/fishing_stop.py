@@ -209,4 +209,4 @@ class FishingStopController:
 def format_stop_reason_tag(stop_reason: str) -> str:
     """Format an optional parenthetical stop-reason tag for summary logs."""
     reason = str(stop_reason or "").strip()
-    return f"（{reason}）" if reason else ""
+    return tr("fishing.sum_reason", reason=reason) if reason else ""

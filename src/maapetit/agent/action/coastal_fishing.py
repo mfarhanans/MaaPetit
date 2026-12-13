@@ -3565,35 +3565,41 @@ class CoastalFishingAction(CustomAction):
                 return ""
             parts = []
             for name, label in (
-                ("sprint", "跑步"),
-                ("walk", "步行"),
-                ("turn", "拐弯"),
-                ("pier", "码头绕行"),
-                ("verify", "鱼影复核"),
-                ("cast", "抛竿"),
-                ("bite_wait", "等待咬钩"),
-                ("reel", "拉扯鱼"),
-                ("eat", "进食"),
-                ("capture", "截图"),
-                ("recognition", "图像识别"),
+                ("sprint", tr("coastal.budget_sprint")),
+                ("walk", tr("coastal.budget_walk")),
+                ("turn", tr("coastal.budget_turn")),
+                ("pier", tr("coastal.budget_pier")),
+                ("verify", tr("coastal.budget_verify")),
+                ("cast", tr("coastal.budget_cast")),
+                ("bite_wait", tr("coastal.budget_bite_wait")),
+                ("reel", tr("coastal.budget_reel")),
+                ("eat", tr("coastal.budget_eat")),
+                ("capture", tr("coastal.budget_capture")),
+                ("recognition", tr("coastal.budget_recognition")),
             ):
-                parts.append(f"{label} {budget.get(name):.0f}s（{budget.ratio(name) * 100:.1f}%）")
-            return (
-                f"；时长占比（开发者模式，总 {total / 60.0:.1f} 分钟）：{' · '.join(parts)}"
-                f"（截图/图像识别为跨阶段耗时，与各阶段重叠）"
-            )
+                parts.append(tr("coastal.budget_part", label=label, secs=budget.get(name), pct=budget.ratio(name) * 100))
+            return tr("coastal.budget_note", minutes=total / 60.0, parts=" · ".join(parts))
 
-        def _summary(ending: str, tracker: FishingSessionTracker) -> str:
-            reason_tag = "" if ending == "已停止" else format_stop_reason_tag(stop_reason)
-            gold_note_end = f"（含金边 {gold_catches} 次）" if gold_catches > 0 else ""
-            eat_note_end = f"，自动进食 {eats} 次" if eats > 0 else ""
-            fp_note_end = f"，顺手领足迹 {footprints_state.total_claimed} 项" if footprints_state.total_claimed > 0 else ""
-            turn_note_end = f"，折返 {turnarounds} 次" if turnarounds > 0 else ""
+        def _summary(stopped: bool, tracker: FishingSessionTracker) -> str:
+            ending = tr("fishing.ending_stopped") if stopped else tr("fishing.ending_finished")
+            reason_tag = "" if stopped else format_stop_reason_tag(stop_reason)
+            gold_note_end = tr("coastal.sum_gold", n=gold_catches) if gold_catches > 0 else ""
+            eat_note_end = tr("fishing.sum_eat", n=eats) if eats > 0 else ""
+            fp_note_end = (
+                tr("fishing.sum_footprints", n=footprints_state.total_claimed)
+                if footprints_state.total_claimed > 0
+                else ""
+            )
+            turn_note_end = tr("coastal.sum_turn", n=turnarounds) if turnarounds > 0 else ""
             harvest_summary = format_harvest_summary(harvest_counts, catches, fish_rarity=tracker.fish_rarity)
-            harvest_note = f"；渔获统计：{harvest_summary}" if harvest_summary else ""
-            return (
-                f"海岸巡逻自动钓鱼{ending}{reason_tag}：共抛竿 {casts} 次，完成收竿 {catches} 次"
-                f"{gold_note_end}{turn_note_end}{eat_note_end}{fp_note_end}{harvest_note}{_budget_note()}。"
+            harvest_note = tr("fishing.sum_harvest", summary=harvest_summary) if harvest_summary else ""
+            return tr(
+                "coastal.summary",
+                ending=ending,
+                reason_tag=reason_tag,
+                casts=casts,
+                catches=catches,
+                tail=f"{gold_note_end}{turn_note_end}{eat_note_end}{fp_note_end}{harvest_note}{_budget_note()}",
             )
 
         try:
@@ -5647,7 +5653,7 @@ class CoastalFishingAction(CustomAction):
                 )
             adapter.release()
             if runtime.stopped and stats_tracker is not None and casts > 0:
-                runtime.log(_summary("已停止", stats_tracker), after_stop=True)
+                runtime.log(_summary(True, stats_tracker), after_stop=True)
 
         if network_error_reason or overlay_blocked or no_catch_stopped or pier_recovery_failed:
             return False
@@ -5677,5 +5683,5 @@ class CoastalFishingAction(CustomAction):
             )
             return True
 
-        runtime.log(_summary("结束", stats_tracker))
+        runtime.log(_summary(False, stats_tracker))
         return True

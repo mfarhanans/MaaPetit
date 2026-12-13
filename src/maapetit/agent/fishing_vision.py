@@ -18,6 +18,7 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.time_budget import timed_fn
 from maapetit.agent.daily.runtime import FULL_ROI, OCRHit, RESOURCE
@@ -958,12 +959,12 @@ def format_harvest_summary(
     parts: list[str] = []
     for name, cnt in sorted(counts.items(), key=_sort_key):
         tier = resolve_fish_rarity(name, rarity_hints.get(name))
-        badge = "[金]" if tier == "gold" else ("[紫]" if tier == "purple" else "")
+        badge = tr("fishing.badge_gold") if tier == "gold" else (tr("fishing.badge_purple") if tier == "purple" else "")
         parts.append(f"{name}{badge} ×{cnt}")
-    body = "、".join(parts)
+    body = tr("fishing.harvest_sep").join(parts)
     named_total = sum(counts.values())
     if total_catches > named_total:
-        return f"{body}（未识别名称 ×{total_catches - named_total}）"
+        return tr("fishing.harvest_unnamed", body=body, n=total_catches - named_total)
     return body
 
 
