@@ -23,7 +23,10 @@ from maapetit.agent.img_types import Frame
 
 # Calibrated 1280x720 ROIs for 足迹手册 (Loomi Footprints).
 FOOTPRINTS_HEADER_ROI = (30, 15, 260, 75)
-FOOTPRINTS_HEADER_KEYWORDS = ("足迹手册", "络米足迹", "常驻", "Footprints", "Permanent")
+FOOTPRINTS_HEADER_KEYWORDS = ("足迹手册", "络米足迹", "常驻", "Footprints", "Ongoing")
+FOOTPRINTS_DAILY_TAB_KEYWORDS = ("每日", "Daily")
+FOOTPRINTS_PERM_TAB_KEYWORDS = ("常驻", "Ongoing")
+FOOTPRINTS_DAILY_HINT_KEYWORDS = ("每日足迹行为", "今日已走过星球", "Daily Footprints", "Laps Around the Planet")
 FOOTPRINTS_TOP_TABS_ROI = (25, 10, 425, 68)
 FOOTPRINTS_DAILY_TAB_BADGE_ROI = (260, 0, 220, 68)
 FOOTPRINTS_DAILY_HINT_ROI = (20, 175, 920, 115)
@@ -1000,12 +1003,12 @@ def _claim_footprints_daily_orbit(
     frame = driver.capture()
     if frame is None:
         return 0
-    daily_tab = driver.find_text("每日", roi=FOOTPRINTS_TOP_TABS_ROI, frame=frame, exact=True)
+    daily_tab = driver.find_text(FOOTPRINTS_DAILY_TAB_KEYWORDS, roi=FOOTPRINTS_TOP_TABS_ROI, frame=frame, exact=True)
     if daily_tab is None:
         return 0
 
     on_daily = (
-        driver.find_text(("每日足迹行为", "今日已走过星球"), roi=FOOTPRINTS_DAILY_HINT_ROI, frame=frame)
+        driver.find_text(FOOTPRINTS_DAILY_HINT_KEYWORDS, roi=FOOTPRINTS_DAILY_HINT_ROI, frame=frame)
         is not None
     )
     if only_if_badged and not on_daily:
@@ -1083,14 +1086,14 @@ def _claim_footprints_current_page(
     if frame is None:
         return (0, 0)
     on_daily_initially = (
-        driver.find_text(("每日足迹行为", "今日已走过星球"), roi=FOOTPRINTS_DAILY_HINT_ROI, frame=frame)
+        driver.find_text(FOOTPRINTS_DAILY_HINT_KEYWORDS, roi=FOOTPRINTS_DAILY_HINT_ROI, frame=frame)
         is not None
     )
     if on_daily_initially:
         if resident_mode:
             claimed_daily += _claim_footprints_daily_orbit(driver, badge_tpl, only_if_badged=False)
             return (claimed_perm, claimed_daily)
-        perm_tab = driver.find_text("常驻", roi=FOOTPRINTS_TOP_TABS_ROI, frame=frame, exact=True)
+        perm_tab = driver.find_text(FOOTPRINTS_PERM_TAB_KEYWORDS, roi=FOOTPRINTS_TOP_TABS_ROI, frame=frame, exact=True)
         if perm_tab is not None:
             driver.click_box(perm_tab.box, 0.7)
 

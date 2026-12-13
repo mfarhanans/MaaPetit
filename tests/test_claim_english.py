@@ -125,5 +125,33 @@ class SafeClaimButtonTests(unittest.TestCase):
         self.assertIsNone(claim_tasks.pick_safe_claim_hit([_Hit("购买领取")]))
 
 
+
+class SevenTeaAndFootprintsTests(unittest.TestCase):
+    def _frame_with_badge(self, cx: int, cy: int, *, big: bool) -> np.ndarray:
+        frame = np.full((720, 1280, 3), (60, 170, 200), dtype=np.uint8)  # plain gold-ish card colour (BGR)
+        by = cy - (126 if big else 58)
+        frame[by - 12 : by + 12, cx + 34 : cx + 58] = (70, 100, 255)  # orange-red gift badge (BGR)
+        return frame
+
+    def test_only_a_badged_card_is_claimable(self) -> None:
+        cards = claim_tasks.SEVEN_TEA_CARDS
+        for idx, (cx, cy) in enumerate(cards):
+            big = idx == len(cards) - 1
+            with self.subTest(card=idx + 1):
+                frame = self._frame_with_badge(cx, cy, big=big)
+                self.assertTrue(claim_tasks._is_card_claimable(frame, cx, cy, big=big))
+                plain = np.full((720, 1280, 3), (60, 170, 200), dtype=np.uint8)
+                self.assertFalse(claim_tasks._is_card_claimable(plain, cx, cy, big=big))
+
+    def test_english_footprints_tabs_and_hints(self) -> None:
+        from maapetit.agent import claim_assist
+
+        self.assertIn("Ongoing", claim_assist.FOOTPRINTS_HEADER_KEYWORDS)
+        self.assertIn("Daily", claim_assist.FOOTPRINTS_DAILY_TAB_KEYWORDS)
+        self.assertIn("Ongoing", claim_assist.FOOTPRINTS_PERM_TAB_KEYWORDS)
+        self.assertIn("Daily Footprints", claim_assist.FOOTPRINTS_DAILY_HINT_KEYWORDS)
+        self.assertIn("Laps Around the Planet", claim_assist.FOOTPRINTS_DAILY_HINT_KEYWORDS)
+        self.assertIn("每日", claim_assist.FOOTPRINTS_DAILY_TAB_KEYWORDS)
+
 if __name__ == "__main__":
     unittest.main()

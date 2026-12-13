@@ -395,18 +395,17 @@ def _finish_phone_subpage(runtime: ClaimTaskRuntime) -> bool:
     return _is_phone_open(runtime, frame) or _is_main_hud(runtime, frame)
 
 
-def _is_card_claimed(frame: Frame | None, cx: int, cy: int) -> bool:
-    """On 树下七日七盏茶, claimed cards turn olive-gold (darker V), while unclaimed cards are bright cream."""
+def _is_card_claimable(frame: Frame | None, cx: int, cy: int, *, big: bool = False) -> bool:
+    """On 树下七日七盏茶, only a ready card carries the red gift badge on its top-right corner.
+
+    Claimed cards turn gold with a check mark and future days stay plain, so the badge is the one cue that
+    separates them. A colour test on the card body is not enough: the bright ready card can pass for claimed.
+    """
     if frame is None or frame.ndim != 3:
         return False
-    fh, fw = frame.shape[:2]
-    patch = frame[max(0, cy - 42) : min(fh, cy - 12), max(0, cx - 35) : min(fw, cx + 35)]
-    if patch.size == 0:
-        return False
-    hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
-    # Claimed card has warm olive-gold background (S >= 65, V <= 200)
-    olive_ratio = float(np.mean((hsv[:, :, 1] >= 65) & (hsv[:, :, 2] <= 205)))
-    return olive_ratio >= 0.45
+    # Badge center relative to the card center (1280x720). The big day-7 card sits higher on its frame.
+    by = cy - (126 if big else 58)
+    return _has_red_dot(frame, (cx + 26, by - 20, 40, 40))
 
 
 def _has_red_dot(frame: Frame | None, roi: tuple[int, int, int, int]) -> bool:
@@ -498,18 +497,16 @@ class ClaimEventsAction(CustomAction):
     def _handle_seven_tea(self, runtime: Runtime) -> int:
         frame = runtime.capture()
         clicked = 0
-        for cx, cy in SEVEN_TEA_CARDS:
+        last = len(SEVEN_TEA_CARDS) - 1
+        for idx, (cx, cy) in enumerate(SEVEN_TEA_CARDS):
             if runtime.stopped:
                 break
-            if _is_card_claimed(frame, cx, cy):
+            if not _is_card_claimable(frame, cx, cy, big=idx == last):
                 continue
             runtime.click(cx, cy, post_delay=0.75)
             if dismiss_reward_popup(runtime, EVENTS_KEYWORDS, EVENTS_HEADER_ROI):
                 clicked += 1
-                frame = runtime.capture()
-                break  # Only 1 daily tea check-in is claimable per day.
-            # Stop after trying the first unclaimed card so we don't needlessly poke future locked days.
-            break
+            frame = runtime.capture()
         return clicked
 
     def run(self, context, argv):
@@ -549,6 +546,7 @@ class ClaimEventsAction(CustomAction):
                 runtime.click(cat_x, cat_y, post_delay=0.65)
             frame = runtime.capture()
             pill_hits = runtime.ocr(roi=EVENTS_PILLS_ROI, frame=frame)
+            runtime.log(f"[ocr] events pills tab{cat_idx}: {[h.text.strip() for h in pill_hits]}", detail=True)
             # Filter out tiny non-pill fragments and deduplicate by vertical row.
             pill_rows: list[tuple[str, tuple[int, int, int, int]]] = []
             for hit in sorted(pill_hits, key=lambda h: h.box[1]):
@@ -574,9 +572,13 @@ class ClaimEventsAction(CustomAction):
                 if not should_visit:
                     continue
                 runtime.click_box(box, post_delay=0.75)
+                claimed_here = 0
                 if is_seven_tea:
-                    total_claimed += self._handle_seven_tea(runtime)
-                total_claimed += self._claim_safe_buttons(runtime)
+                    claimed_here += self._handle_seven_tea(runtime)
+                claimed_here += self._claim_safe_buttons(runtime)
+                if claimed_here == 0:
+                    _log_ocr_dump(runtime, f"event page '{label}'", EVENTS_CONTENT_ROI)
+                total_claimed += claimed_here
                 frame = runtime.capture()
 
         _finish_phone_subpage(runtime)
