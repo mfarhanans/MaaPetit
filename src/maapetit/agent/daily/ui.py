@@ -1,12 +1,12 @@
 """Reusable UI state guards, phone navigation, and reward-claim helpers."""
 from __future__ import annotations
 
-import re
 from typing import Sequence
 
 from maapetit.agent.claim_assist import load_resource_bgr
 from maapetit.agent.img_types import Frame
 from .catalog import PHONE_APPS
+from .keywords import kw_in
 from .runtime import FULL_ROI, OCRHit, Runtime
 
 # English strings follow the Chinese ones. ASCII keywords match as whole words, case-insensitively.
@@ -69,10 +69,12 @@ REWARD_CLAIM_KEYWORDS = (
 DANGER_KEYWORDS = (
     "补签", "购买", "充值", "支付", "续费", "退出",
     "Make-up", "Makeup", "Buy", "Purchase", "Top Up", "Recharge", "Pay", "Renew",
+    "Unlock", "Redeem", "Draw",
 )
 CLAIM_FORBID_KEYWORDS = (
     "补签", "已领取", "已签到", "购买", "前往", "充值",
     "Make-up", "Makeup", "Claimed", "Checked In", "Buy", "Purchase", "Go to", "Top Up", "Recharge",
+    "Go", "Unlock", "Redeem", "Draw", "Sold Out", "Purchased",
 )
 # Popup keywords that mean "click empty space", not "click the button text".
 TAP_ANYWHERE_KEYWORDS = (
@@ -90,11 +92,37 @@ PHONE_DOCK_ROI = (100, 570, 390, 90)
 PHONE_DOCK_TEMPLATES = ("ui/phone_mail.png", "ui/phone_settings.png")
 
 
-def kw_in(keyword: str, text: str) -> bool:
-    """Substring match for Chinese keywords; whole-word, case-insensitive match for ASCII ones."""
-    if keyword.isascii():
-        return re.search(rf"(?<![A-Za-z]){re.escape(keyword)}(?![A-Za-z])", text, re.IGNORECASE) is not None
-    return keyword in text
+def find_kw(
+    runtime: Runtime,
+    keywords: str | Sequence[str],
+    *,
+    roi: Sequence[int] = FULL_ROI,
+    frame: Frame | None = None,
+) -> OCRHit | None:
+    """First OCR hit matching a keyword (keyword order first), using `kw_in` matching rules."""
+    keyword_list = (keywords,) if isinstance(keywords, str) else tuple(keywords)
+    if not keyword_list:
+        return None
+    hits = runtime.ocr(roi=roi, frame=frame)
+    for kw in keyword_list:
+        for hit in hits:
+            if kw_in(kw, hit.text):
+                return hit
+    return None
+
+
+def click_kw(
+    runtime: Runtime,
+    keywords: str | Sequence[str],
+    *,
+    roi: Sequence[int] = FULL_ROI,
+    post_delay: float = 0.65,
+    frame: Frame | None = None,
+) -> OCRHit | None:
+    hit = find_kw(runtime, keywords, roi=roi, frame=frame)
+    if hit is None:
+        return None
+    return hit if runtime.click_box(hit.box, post_delay=post_delay) else None
 
 
 def _template_hit(frame: Frame | None, rel_path: str, roi: tuple[int, int, int, int], threshold: float) -> bool:

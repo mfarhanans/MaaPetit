@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .keywords import DAILY_MISSION_TITLES_GUESS, kw_in
+
 
 @dataclass(frozen=True)
 class ModuleResult:
@@ -74,9 +76,9 @@ PHONE_APPS: dict[str, tuple[str, ...]] = {
     "stellar_bay": ("星湾", "Starcove"),
     "friend_social": ("友呼", "Yoohoo"),
     "memo": ("备忘录", "Memo"),
-    "camera": ("相机",),
-    "photo_album": ("相册",),
-    "planet_build": ("星球建设",),
+    "camera": ("相机", "Camera"),
+    "photo_album": ("相册", "Album"),
+    "planet_build": ("星球建设", "Planetmaker"),
     "appearance": ("穿搭盒子", "My Look"),
     "diy_handbook": ("创想卡集",),
     "codex": ("拾光收藏",),
@@ -178,18 +180,28 @@ DAILY_MISSION_ROUTES: dict[str, str] = {
 }
 
 
+def _title_candidates(title: str) -> tuple[str, ...]:
+    """The title itself, then the Chinese mission name an English cue stands for (UNVERIFIED cues)."""
+    for cue, canonical in DAILY_MISSION_TITLES_GUESS.items():
+        if kw_in(cue, title):
+            return (title, canonical)
+    return (title,)
+
+
 def classify_daily_mission(title: str) -> str | None:
     """Return automation tier ('A'/'B'/'C'/'D') if title matches a known daily mission."""
-    for tier, names in DAILY_MISSION_TIERS.items():
-        for name in names:
-            if name in title:
-                return tier
+    for candidate in _title_candidates(title):
+        for tier, names in DAILY_MISSION_TIERS.items():
+            for name in names:
+                if name in candidate:
+                    return tier
     return None
 
 
 def route_for_daily_mission(title: str) -> str | None:
     """Return target MaaPetit handler key for an automatable rotating daily mission."""
-    for name, route in DAILY_MISSION_ROUTES.items():
-        if name in title:
-            return route
+    for candidate in _title_candidates(title):
+        for name, route in DAILY_MISSION_ROUTES.items():
+            if name in candidate:
+                return route
     return None
