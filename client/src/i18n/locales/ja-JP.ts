@@ -450,6 +450,9 @@ export default {
     copySuffix: '（コピー）',
     desktopOnly: 'デスクトップ版のみ',
     reset: 'リセット',
+    retry: '再試行',
+    done: '完了',
+    more: 'その他',
   },
 
   // タイトルバー
@@ -928,6 +931,7 @@ export default {
     exportShareHint: '{{projectName}} の「{{tabName}}」設定をシェアするよ～',
     exportShareFooter:
       '👆 このメッセージをコピーして、{{projectName}} で新しいタブを開き「設定をインポート」を押すだけでOK',
+    fromPreset: '内蔵プリセットから作成',
   },
 
   // コントローラー
@@ -1260,6 +1264,7 @@ export default {
   welcome: {
     dismiss: '了解しました',
     viewAgain: 'ウェルカムメッセージを表示',
+    fromSettingsHint: '設定 · バージョン情報の「ウェルカムメッセージを表示」から',
   },
 
   // 新規ユーザーガイド
@@ -1287,6 +1292,10 @@ export default {
     gotIt: '了解しました',
     skip: 'ガイドをスキップ',
     skipDev: 'スキップ (DEV)',
+    sidebarTitle: 'インスタンスの入口',
+    sidebarMessage: '左サイドバーの上部はメインの「インスタンス」ワークスペースです。その下のグループに、プランニング、図鑑、コミュニティハブ、常駐アシスト、統計などの独立ページがまとまっています。',
+    startTitle: 'タスクの実行を開始',
+    startMessage: 'タスクとスケジュールを設定したら、右上の「タスク開始」をクリックするとキュー順に自動実行されます。実行中は下部のログドロワーが自動で開きます。',
   },
 
   // インスタンス
@@ -1563,6 +1572,9 @@ export default {
     runSingleTask: 'このタスクのみ実行',
     runOnceTask: '単発実行',
     clearRunOnceTask: '単発実行を解除',
+    renameInstance: '名前を変更',
+    duplicateInstance: 'インスタンスを複製',
+    rename: '名前を変更',
   },
 
   // バージョン警告
@@ -2489,6 +2501,8 @@ export default {
     unselectAll: 'すべて解除',
     selectAllCategory: 'このカテゴリを全選択',
     categoryCompleted: 'このカテゴリのレシピはすべて解放済みです！',
+    customSlotTitle: 'スロット食材（コストとコスパをリアルタイム計算）',
+    resetDishCustom: '初期値に戻す',
   },
   redesign: {
     nav: {
@@ -2506,6 +2520,8 @@ export default {
       expandSidebar: 'サイドバーを展開',
       collapseSidebar: 'サイドバーを折りたたむ',
       running: '実行中',
+      blankInstance: '空のインスタンスを作成',
+      sidebarLabel: 'ナビゲーション',
     },
     status: {
       dailyReset: '06:00 リセットまで {{time}}',
@@ -2592,5 +2608,16 @@ export default {
     updateFailed: '状態の更新に失敗しました：{{error}}',
     customInputStatus: 'カスタム入力コード：',
     otherRecordedTitle: 'その他の記録済みコード：',
+  },
+  framework: {
+    downloadFullPackage: 'フルパッケージをダウンロード',
+    loaded: 'フレームワークを読み込みました',
+  },
+  tabBar: {
+    newInstance: '新規インスタンス',
+  },
+  confirm: {
+    closeTabTitle: 'インスタンスを閉じる',
+    closeTabMessage: '「{{name}}」を閉じますか？閉じた後は「最近閉じたもの」から復元できます。',
   },
 };

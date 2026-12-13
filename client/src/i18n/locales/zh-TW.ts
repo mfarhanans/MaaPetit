@@ -450,6 +450,9 @@ export default {
     copySuffix: '（副本）',
     desktopOnly: '僅桌面端可用',
     reset: '重設',
+    retry: '重試',
+    done: '完成',
+    more: '更多',
   },
 
   // 標題列
@@ -918,6 +921,7 @@ export default {
     exportFileFailed: '匯出失敗：無法寫入檔案',
     exportShareHint: '「{{tabName}}」的 {{projectName}} 設定，分享給你囉~',
     exportShareFooter: '👆 複製這段文字，在 {{projectName}} 裡新建標籤頁，點「匯入設定」就能直接用',
+    fromPreset: '從內建預設新建',
   },
 
   // 控制器
@@ -1232,6 +1236,7 @@ export default {
   welcome: {
     dismiss: '我知道了',
     viewAgain: '查看歡迎資訊',
+    fromSettingsHint: '來自設定 · 關於「查看歡迎資訊」',
   },
 
   // 新用戶引導
@@ -1255,6 +1260,10 @@ export default {
     gotIt: '知道了',
     skip: '跳過引導',
     skipDev: '跳過（DEV）',
+    sidebarTitle: '實例入口',
+    sidebarMessage: '左側邊欄頂部為「實例」主工作台，下方分組收納規劃、圖鑑、聚合站、常駐輔助與統計等獨立頁面。',
+    startTitle: '開始執行任務',
+    startMessage: '設定好任務與排程策略後，點擊右上角「開始任務」即可依佇列順序自動執行；執行期間底部日誌抽屜會自動展開。',
   },
 
   // 執行個體
@@ -1524,6 +1533,9 @@ export default {
     runSingleTask: '單獨執行',
     runOnceTask: '單次執行',
     clearRunOnceTask: '取消單次執行',
+    renameInstance: '重新命名',
+    duplicateInstance: '複製實例',
+    rename: '重新命名',
   },
 
   // 版本警告
@@ -2445,6 +2457,8 @@ export default {
     unselectAll: '取消全選',
     selectAllCategory: '全選本分類',
     categoryCompleted: '本分類已全部解鎖完成！',
+    customSlotTitle: '槽位選材（即時計算成本與性價比）',
+    resetDishCustom: '恢復預設',
   },
   redesign: {
     nav: {
@@ -2462,6 +2476,8 @@ export default {
       expandSidebar: '展開側邊欄',
       collapseSidebar: '收起側邊欄',
       running: '執行中',
+      blankInstance: '新建空白實例',
+      sidebarLabel: '導覽',
     },
     status: {
       dailyReset: '距 06:00 日切 {{time}}',
@@ -2548,5 +2564,16 @@ export default {
     updateFailed: '更新兌換狀態失敗：{{error}}',
     customInputStatus: '自訂輸入狀態：',
     otherRecordedTitle: '已紀錄的其他兌換碼：',
+  },
+  framework: {
+    downloadFullPackage: '下載完整包',
+    loaded: '框架載入成功',
+  },
+  tabBar: {
+    newInstance: '新建實例',
+  },
+  confirm: {
+    closeTabTitle: '關閉實例',
+    closeTabMessage: '確定要關閉「{{name}}」嗎？關閉後可在「最近關閉」中還原。',
   },
 };

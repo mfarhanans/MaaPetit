@@ -450,6 +450,9 @@ export default {
     resizeOrCollapse: '拖动调整宽度，向右拖动到底可折叠',
     copySuffix: '（副本）',
     desktopOnly: '仅桌面端可用',
+    retry: '重试',
+    done: '完成',
+    more: '更多',
   },
 
   // 标题栏
@@ -917,6 +920,7 @@ export default {
     exportFileFailed: '导出失败：无法写入文件',
     exportShareHint: '「{{tabName}}」的 {{projectName}} 配置，发给你啦~',
     exportShareFooter: '👆 复制这段文字，在 {{projectName}} 里新建标签页，点「导入配置」就能直接用',
+    fromPreset: '从内置预设新建',
   },
 
   // 控制器
@@ -1231,6 +1235,7 @@ export default {
   welcome: {
     dismiss: '我知道了',
     viewAgain: '查看欢迎信息',
+    fromSettingsHint: '来自设置 · 关于「查看欢迎信息」',
   },
 
   // 新用户引导
@@ -1254,6 +1259,10 @@ export default {
     gotIt: '知道了',
     skip: '跳过引导',
     skipDev: '跳过（DEV）',
+    sidebarTitle: '自动流入口',
+    sidebarMessage: '左侧边栏顶部为「自动流」主工作台，下方分组收纳规划、图鉴、聚合站、常驻辅助与统计等独立页面。',
+    startTitle: '开始运行任务',
+    startMessage: '配置好任务与定时策略后，点击右上角「开始任务」即可按队列顺序自动执行；运行期间底部日志抽屉会自动展开。',
   },
 
   // 实例
@@ -1534,6 +1543,9 @@ export default {
     runSingleTask: '单独运行',
     runOnceTask: '单次运行',
     clearRunOnceTask: '取消单次运行',
+    renameInstance: '重命名',
+    duplicateInstance: '复制自动流',
+    rename: '重命名',
   },
 
   // 版本警告
@@ -2461,6 +2473,8 @@ export default {
     unselectAll: '取消全选',
     selectAllCategory: '全选本分类',
     categoryCompleted: '本分类已全部解锁完成！',
+    customSlotTitle: '槽位选材（实时计算成本与性价比）',
+    resetDishCustom: '恢复默认',
   },
   redesign: {
     nav: {
@@ -2478,6 +2492,8 @@ export default {
       expandSidebar: '展开侧边栏',
       collapseSidebar: '收起侧边栏',
       running: '运行中',
+      blankInstance: '新建空白自动流',
+      sidebarLabel: '导航',
     },
     status: {
       dailyReset: '距 06:00 日切 {{time}}',
@@ -2564,5 +2580,16 @@ export default {
     updateFailed: '更新兑换状态失败：{{error}}',
     customInputStatus: '自定义输入状态：',
     otherRecordedTitle: '已记录的其他兑换码：',
+  },
+  framework: {
+    downloadFullPackage: '下载完整包',
+    loaded: '框架加载成功',
+  },
+  tabBar: {
+    newInstance: '新建自动流',
+  },
+  confirm: {
+    closeTabTitle: '关闭自动流',
+    closeTabMessage: '确定要关闭「{{name}}」吗？关闭后可在「最近关闭」中恢复。',
   },
 };

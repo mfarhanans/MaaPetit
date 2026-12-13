@@ -450,6 +450,9 @@ export default {
     resizeOrCollapse: 'Drag to resize, drag to the right edge to collapse',
     copySuffix: ' (Copy)',
     desktopOnly: 'Desktop only',
+    retry: 'Retry',
+    done: 'Done',
+    more: 'More',
   },
 
   // Title bar
@@ -928,6 +931,7 @@ export default {
     exportShareHint: 'Sharing my {{projectName}} config "{{tabName}}" with you~',
     exportShareFooter:
       '👆 Copy this message, open {{projectName}}, create a new tab, and tap "Import Config" to use it instantly',
+    fromPreset: 'Create from a built-in preset',
   },
 
   // Controller
@@ -1259,6 +1263,7 @@ export default {
   welcome: {
     dismiss: 'Got it',
     viewAgain: 'View welcome message',
+    fromSettingsHint: 'From Settings · About · "View welcome message"',
   },
 
   // Onboarding
@@ -1285,6 +1290,10 @@ export default {
     gotIt: 'Got it',
     skip: 'Skip tour',
     skipDev: 'Skip (DEV)',
+    sidebarTitle: 'Instances entry',
+    sidebarMessage: 'The top of the left sidebar is the main Instances workspace. Below it, groups hold standalone pages for Planning, Handbooks, Community Hub, Resident Assist and Statistics.',
+    startTitle: 'Start running tasks',
+    startMessage: 'Once tasks and schedules are set up, click "Start Tasks" at the top right to run the queue in order. The log drawer at the bottom opens automatically while tasks run.',
   },
 
   // Instance
@@ -1559,6 +1568,9 @@ export default {
     runSingleTask: 'Run This Task Only',
     runOnceTask: 'Run Once',
     clearRunOnceTask: 'Clear Run Once',
+    renameInstance: 'Rename',
+    duplicateInstance: 'Duplicate Instance',
+    rename: 'Rename',
   },
 
   // Version warning
@@ -2528,6 +2540,8 @@ export default {
     unselectAll: 'Unselect All',
     selectAllCategory: 'Select All',
     categoryCompleted: 'All recipes in this category unlocked!',
+    customSlotTitle: 'Slot ingredients (live cost and value)',
+    resetDishCustom: 'Reset to default',
   },
   redesign: {
     nav: {
@@ -2545,6 +2559,8 @@ export default {
       expandSidebar: 'Expand sidebar',
       collapseSidebar: 'Collapse sidebar',
       running: 'Running',
+      blankInstance: 'New blank instance',
+      sidebarLabel: 'Navigation',
     },
     status: {
       dailyReset: 'Daily reset in {{time}}',
@@ -2631,5 +2647,16 @@ export default {
     updateFailed: 'Failed to update status: {{error}}',
     customInputStatus: 'Custom input codes:',
     otherRecordedTitle: 'Other recorded codes:',
+  },
+  framework: {
+    downloadFullPackage: 'Download full package',
+    loaded: 'Framework loaded',
+  },
+  tabBar: {
+    newInstance: 'New Instance',
+  },
+  confirm: {
+    closeTabTitle: 'Close Instance',
+    closeTabMessage: 'Close "{{name}}"? You can restore it later from "Recently closed".',
   },
 };

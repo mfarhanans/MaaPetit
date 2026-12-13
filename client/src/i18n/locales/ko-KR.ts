@@ -450,6 +450,9 @@ export default {
     copySuffix: ' (복사)',
     desktopOnly: '데스크톱 전용',
     reset: '초기화',
+    retry: '다시 시도',
+    done: '완료',
+    more: '더보기',
   },
 
   // 타이틀바
@@ -924,6 +927,7 @@ export default {
     exportShareHint: '{{projectName}} 의 「{{tabName}}」 설정 공유해요~',
     exportShareFooter:
       '👆 이 메시지를 복사해서 {{projectName}} 에서 새 탭을 만들고 「설정 가져오기」를 누르면 바로 사용할 수 있어요',
+    fromPreset: '내장 프리셋으로 만들기',
   },
 
   // 컨트롤러
@@ -1251,6 +1255,7 @@ export default {
   welcome: {
     dismiss: '확인했습니다',
     viewAgain: '환영 메시지 보기',
+    fromSettingsHint: '설정 · 정보의 \'환영 메시지 보기\'에서 열림',
   },
 
   // 신규 사용자 가이드
@@ -1277,6 +1282,10 @@ export default {
     gotIt: '알겠습니다',
     skip: '안내 건너뛰기',
     skipDev: '건너뛰기 (DEV)',
+    sidebarTitle: '인스턴스 진입점',
+    sidebarMessage: '왼쪽 사이드바 상단은 메인 \'인스턴스\' 작업 공간입니다. 그 아래 그룹에는 계획, 도감, 커뮤니티 허브, 상주 보조, 통계 등 독립 페이지가 모여 있습니다.',
+    startTitle: '작업 실행 시작',
+    startMessage: '작업과 예약 정책을 설정한 뒤 오른쪽 위의 \'작업 시작\'을 누르면 대기열 순서대로 자동 실행됩니다. 실행 중에는 하단 로그 서랍이 자동으로 열립니다.',
   },
 
   // 인스턴스
@@ -1551,6 +1560,9 @@ export default {
     runSingleTask: '이 작업만 실행',
     runOnceTask: '1회 실행',
     clearRunOnceTask: '1회 실행 취소',
+    renameInstance: '이름 변경',
+    duplicateInstance: '인스턴스 복제',
+    rename: '이름 변경',
   },
 
   // 버전 경고
@@ -2475,6 +2487,8 @@ export default {
     unselectAll: '전체 선택 해제',
     selectAllCategory: '분류 전체 선택',
     categoryCompleted: '이 분류의 레시피를 모두 해금했습니다!',
+    customSlotTitle: '슬롯 재료 (비용과 가성비 실시간 계산)',
+    resetDishCustom: '기본값으로 복원',
   },
   redesign: {
     nav: {
@@ -2492,6 +2506,8 @@ export default {
       expandSidebar: '사이드바 펼치기',
       collapseSidebar: '사이드바 접기',
       running: '실행 중',
+      blankInstance: '빈 인스턴스 만들기',
+      sidebarLabel: '탐색',
     },
     status: {
       dailyReset: '06:00 일일 초기화까지 {{time}}',
@@ -2578,5 +2594,16 @@ export default {
     updateFailed: '상태 업데이트 실패: {{error}}',
     customInputStatus: '사용자 입력 코드:',
     otherRecordedTitle: '기타 기록된 코드:',
+  },
+  framework: {
+    downloadFullPackage: '전체 패키지 다운로드',
+    loaded: '프레임워크를 불러왔습니다',
+  },
+  tabBar: {
+    newInstance: '새 인스턴스',
+  },
+  confirm: {
+    closeTabTitle: '인스턴스 닫기',
+    closeTabMessage: '"{{name}}" 인스턴스를 닫을까요? 닫은 뒤에도 \'최근 닫은 항목\'에서 복원할 수 있습니다.',
   },
 };
