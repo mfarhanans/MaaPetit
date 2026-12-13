@@ -15,16 +15,7 @@ import { InstallConfirmModal } from '../src/components/InstallConfirmModal';
 import { useAppStore } from '../src/stores/appStore';
 
 // The shared i18n stub returns bare keys; resolve against the real zh-CN locale so output text is asserted.
-vi.mock('@/i18n', async () => {
-  const { default: zhCN } = await import('../src/i18n/locales/zh-CN');
-  const t = (key: string, options: Record<string, unknown> = {}) => {
-    const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], zhCN);
-    return typeof value === 'string'
-      ? value.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
-      : key;
-  };
-  return { default: { language: 'zh-CN', t } };
-});
+vi.mock('@/i18n', async () => (await import('./helpers/zhCnI18nMock')).zhCnI18nMock());
 
 describe('devProjectFiles path whitelist & security boundaries', () => {
   let tmpRoot = '';

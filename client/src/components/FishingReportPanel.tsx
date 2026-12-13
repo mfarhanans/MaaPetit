@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { SelectDropdown } from './ui/SelectDropdown';
 import {
@@ -36,7 +37,7 @@ import {
   type FishingProfitSettings,
 } from '@/utils/fishingProfit';
 import { reconcileStaleRunningDays } from '@/utils/fishingSessionStatus';
-import { formatMonthLabel, uiLocale } from '@/utils/uiLocale';
+import { formatMonthLabel, narrowWeekdays, uiLocale } from '@/utils/uiLocale';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FishingProfitCard } from './FishingProfitCard';
 import { Segmented } from './ui/FeaturePage';
@@ -164,13 +165,14 @@ export interface FishingTotals {
 }
 
 export function RadiantBadge({ count }: { count?: number }) {
+  const { t } = useTranslation();
   if (count !== undefined && count <= 0) return null;
   return (
     <span
-      title={count && count > 1 ? `焕彩个体 ×${count}` : '焕彩个体'}
+      title={count && count > 1 ? t('fishStats.radiantIndividualCount', { count }) : t('fishStats.radiantIndividual')}
       className="mp-pill mp-pill-radiant shrink-0"
     >
-      {count && count > 1 ? `焕彩 ×${count}` : '焕彩'}
+      {count && count > 1 ? t('fishStats.radiantBadgeCount', { count }) : t('fishStats.radiantBadge')}
     </span>
   );
 }
@@ -282,8 +284,6 @@ export function calcCatchesPerHour(catches: number, durationSecs: number): numbe
 type ChartMetric = 'catches' | 'rare' | 'duration' | 'rate';
 type ModeFilter = 'all' | FishingMode;
 
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
-
 function monthDaysList(monthKey: string): string[] {
   const [y, m] = monthKey.split('-').map(Number);
   if (!y || !m) return [];
@@ -373,6 +373,7 @@ export function FishingReportPanel({
   profitSettings?: FishingProfitSettings;
   onChangeProfitSettings?: (next: FishingProfitSettings) => void;
 }) {
+  const { t } = useTranslation();
   const todayKey = petitServerDayKey();
   const daysMap = useMemo(
     () => reconcileStaleRunningDays(data?.stats?.days),
@@ -676,13 +677,13 @@ export function FishingReportPanel({
   const activeProfitFilterHint = useMemo(() => {
     const parts: string[] = [];
     if (profitScope === 'day' && modeFilter !== 'all') {
-      parts.push(`模式：${MODE_META[modeFilter].label}`);
+      parts.push(t('fishStats.filterMode', { label: MODE_META[modeFilter].label }));
     }
     if (fishFilter !== 'all') {
-      parts.push(`鱼种：${fishFilter}`);
+      parts.push(t('fishStats.filterSpecies', { name: fishFilter }));
     }
-    return parts.length > 0 ? `已按当前筛选统计（${parts.join(' · ')}）` : undefined;
-  }, [fishFilter, modeFilter, profitScope]);
+    return parts.length > 0 ? t('fishStats.filterSummary', { parts: parts.join(' · ') }) : undefined;
+  }, [fishFilter, modeFilter, profitScope, t]);
 
   const activeHoverDay = hoverDay ?? selectedDay;
   const activeHoverVal = dayMetricValue(daysMap[activeHoverDay], metric, fishFilter, knownFishRarity);
@@ -725,9 +726,9 @@ export function FishingReportPanel({
         <div className="flex flex-wrap items-center gap-2 rounded-[8px] border border-border bg-bg-elevated px-4 py-3">
           <div className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-accent" />
-            <span className="text-sm font-semibold text-text-primary">渔获日报</span>
+            <span className="text-sm font-semibold text-text-primary">{t('fishStats.title')}</span>
             <span className="hidden text-xs text-text-muted sm:inline">
-              按游戏日（06:00 刷新）按天汇总钓鱼效率与鱼种产出
+              {t('fishStats.subtitle')}
             </span>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -735,7 +736,7 @@ export function FishingReportPanel({
               <button
                 type="button"
                 onClick={() => setMonthKey((prev) => shiftMonth(prev, -1))}
-                aria-label="上个月"
+                aria-label={t('fishStats.prevMonth')}
                 className="rounded-l-[8px] p-1.5 text-text-secondary hover:bg-bg-hover"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -746,7 +747,7 @@ export function FishingReportPanel({
               <button
                 type="button"
                 onClick={() => setMonthKey((prev) => shiftMonth(prev, 1))}
-                aria-label="下个月"
+                aria-label={t('fishStats.nextMonth')}
                 className="rounded-r-[8px] p-1.5 text-text-secondary hover:bg-bg-hover"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -760,7 +761,7 @@ export function FishingReportPanel({
               }}
               className="mp-btn mp-btn-sm"
             >
-              今天
+              {t('fishStats.today')}
             </button>
             {latestRecordedDay && latestRecordedDay !== selectedDay && (
               <button
@@ -771,18 +772,18 @@ export function FishingReportPanel({
                 }}
                 className="mp-btn mp-btn-sm"
               >
-                最近记录
+                {t('fishStats.recentRecords')}
               </button>
             )}
             <button
               type="button"
               onClick={handleExportJson}
               disabled={loading || !availableDayKeys.length || !clearTarget}
-              title="导出本地钓鱼统计 JSON"
+              title={t('fishStats.exportKindJson', { label: t('fishStats.kind.fish.clearLabel') })}
               className="mp-btn mp-btn-sm"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>导出</span>
+              <span>{t('fishStats.export')}</span>
             </button>
             <button
               type="button"
@@ -790,11 +791,11 @@ export function FishingReportPanel({
                 if (clearTarget) setPendingClearTarget(clearTarget);
               }}
               disabled={clearing || loading || !availableDayKeys.length || !clearTarget}
-              title="清空本地钓鱼统计"
+              title={t('fishStats.clearKindTitle', { label: t('fishStats.kind.fish.clearLabel') })}
               className="mp-btn mp-btn-sm mp-btn-ghost text-error"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>清空</span>
+              <span>{t('fishStats.clear')}</span>
             </button>
             <button
               type="button"
@@ -803,7 +804,7 @@ export function FishingReportPanel({
               className="mp-btn mp-btn-sm"
             >
               <RefreshCw className={clsx('h-3.5 w-3.5', loading && 'animate-spin')} />
-              <span>刷新</span>
+              <span>{t('fishStats.refresh')}</span>
             </button>
           </div>
         </div>
@@ -811,75 +812,75 @@ export function FishingReportPanel({
 
       {error && (
         <div className="rounded-[8px] border border-warning/30 bg-warning/10 px-4 py-3 text-xs text-warning">
-          渔获统计读取失败：{error}
+          {t('fishStats.loadFailed', { error })}
         </div>
       )}
 
       {/* 本月核心指标卡片（4 张白卡，#107 焕彩为 0 常驻） */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 shrink-0">
         <div className="mp-card p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">本月渔获</span>
+          <span className="text-xs font-medium text-text-muted">{t('fishStats.monthCatches')}</span>
           <div className="text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{monthTotals.catches.toLocaleString('zh-CN')}</span>
-            <span className="text-[13px] font-medium text-text-secondary">条</span>
+            <span className="text-[13px] font-medium text-text-secondary">{t('fishStats.unitFish')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted tabular-nums">
             <span className="font-semibold text-[#b45309] dark:text-amber-300">
-              金色 {monthTotals.goldQuality.toLocaleString('zh-CN')}
+              {t('fishStats.qualityGold', { value: monthTotals.goldQuality.toLocaleString('zh-CN') })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#7c3aed] dark:text-purple-300">
-              紫色 {monthTotals.purpleQuality.toLocaleString('zh-CN')}
+              {t('fishStats.qualityPurple', { value: monthTotals.purpleQuality.toLocaleString('zh-CN') })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#c026d3] dark:text-fuchsia-300">
-              焕彩 {monthTotals.radiant.toLocaleString('zh-CN')}
+              {t('fishStats.qualityRadiant', { value: monthTotals.radiant.toLocaleString('zh-CN') })}
             </span>
             {monthTotals.gold > 0 && (
               <>
                 <span>·</span>
-                <span>金边 {monthTotals.gold}</span>
+                <span>{t('fishStats.goldEdge', { count: monthTotals.gold })}</span>
               </>
             )}
             {monthTotals.newCatches > 0 && (
               <>
                 <span>·</span>
-                <span>新图鉴 {monthTotals.newCatches}</span>
+                <span>{t('fishStats.newEntries', { count: monthTotals.newCatches })}</span>
               </>
             )}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">本月钓鱼时长与效率</span>
+          <span className="text-xs font-medium text-text-muted">{t('fishStats.monthDurationEfficiency')}</span>
           <div className="text-lg sm:text-2xl font-bold leading-6 sm:leading-7 tabular-nums text-text-primary">
             {formatDuration(monthTotals.durationSecs)}
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {monthTotals.cph > 0
-              ? `平均 ${monthTotals.cph} 条/时 · 活跃 ${monthTotals.activeDays} 天`
-              : `本月活跃 ${monthTotals.activeDays} 天 · 进食 ${monthTotals.eats} 次`}
+              ? t('fishStats.monthAvgActive', { cph: monthTotals.cph, days: monthTotals.activeDays })
+              : t('fishStats.monthActiveEats', { days: monthTotals.activeDays, eats: monthTotals.eats })}
           </div>
         </div>
 
         <div className="mp-card p-4 flex flex-col gap-2">
-          <span className="text-xs font-medium text-text-muted">本月抛竿与成功率</span>
+          <span className="text-xs font-medium text-text-muted">{t('fishStats.monthCasts')}</span>
           <div className="text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{monthTotals.casts > 0 ? `${monthTotals.catchRate}%` : '0%'}</span>
             <span className="text-[13px] font-medium text-text-secondary">
-              {monthTotals.casts.toLocaleString('zh-CN')} 竿
+              {t('fishStats.castsCount', { value: monthTotals.casts.toLocaleString('zh-CN') })}
             </span>
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {monthTotals.casts > 0
-              ? `跑鱼 ${monthTotals.escaped} · 超时 ${monthTotals.timeouts}`
-              : '本月暂无抛竿记录'}
+              ? t('fishStats.escapedTimeouts', { escaped: monthTotals.escaped, timeouts: monthTotals.timeouts })
+              : t('fishStats.noCastsMonth')}
           </div>
         </div>
 
         <div className="mp-card p-4 flex flex-col gap-2">
           <span className="text-xs font-medium text-text-muted">
-            {fishFilter === 'all' ? '本月高频鱼种' : `本月「${fishFilter}」`}
+            {fishFilter === 'all' ? t('fishStats.monthTopSpecies') : t('fishStats.monthSpeciesFiltered', { name: fishFilter })}
           </span>
           <div className="text-xl font-bold leading-7 tabular-nums text-text-primary truncate">
             {fishFilter === 'all' ? (
@@ -887,23 +888,23 @@ export function FishingReportPanel({
                 <span className="inline-flex items-center gap-1.5 min-w-0">
                   <span className="truncate">{monthTotals.topSpecies[0]}</span>
                   <span className="text-[13px] font-medium text-text-secondary shrink-0">
-                    {monthTotals.topSpecies[1]} 条
+                    {t('fishStats.fishCount', { count: monthTotals.topSpecies[1] })}
                   </span>
                 </span>
               ) : (
-                <span className="text-base font-medium text-text-muted">暂无识别</span>
+                <span className="text-base font-medium text-text-muted">{t('fishStats.noneIdentified')}</span>
               )
             ) : (
               <span className="inline-flex items-center gap-1.5">
                 <span>{monthTotals.filteredFishTotal.toLocaleString('zh-CN')}</span>
-                <span className="text-[13px] font-medium text-text-secondary">条</span>
+                <span className="text-[13px] font-medium text-text-secondary">{t('fishStats.unitFish')}</span>
               </span>
             )}
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {fishFilter === 'all'
-              ? `已累计识别 ${availableSpecies.length} 种鱼类`
-              : '点击下方鱼种标签可随时切换或取消筛选'}
+              ? t('fishStats.speciesIdentifiedTotal', { count: availableSpecies.length })
+              : t('fishStats.filterTip')}
           </div>
         </div>
       </div>
@@ -911,19 +912,19 @@ export function FishingReportPanel({
       {/* 空态：无任何本地记录时显示第八章虚线白框 + 快捷跳转 */}
       {!loading && !hasAnyStats ? (
         <section className="flex-1 min-h-56 rounded-[8px] border border-dashed border-border-strong bg-bg-elevated flex flex-col items-center justify-center text-center gap-3 p-8">
-          <h2 className="text-base font-bold text-text-primary">暂无钓鱼统计记录</h2>
+          <h2 className="text-base font-bold text-text-primary">{t('fishStats.kind.fish.emptyTitle')}</h2>
           <p className="text-[13px] leading-5 text-text-muted max-w-[440px]">
-            开始运行定点钓鱼、海岸巡逻、街市绕桥或常驻自动提竿后，这里会自动累计每日战报、紫金与焕彩产出、以及全周期鱼种排行。
+            {t('fishStats.kind.fish.emptyHint')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             {onNavigateFlows && (
               <button type="button" onClick={onNavigateFlows} className="mp-btn mp-btn-sm mp-btn-primary">
-                前往自动流配置钓鱼任务
+                {t('fishStats.goToInstances')}
               </button>
             )}
             {canOpenAssist && onNavigateAssist && (
               <button type="button" onClick={onNavigateAssist} className="mp-btn mp-btn-sm">
-                打开常驻辅助
+                {t('fishStats.openResidentAssist')}
               </button>
             )}
           </div>
@@ -934,19 +935,19 @@ export function FishingReportPanel({
           <FishingProfitCard
             title={
               profitScope === 'day'
-                ? `${selectedDay} · 收益估算`
-                : `${formatMonthLabel(monthKey)} · 收益估算`
+                ? t('fishStats.profitTitle', { scope: selectedDay })
+                : t('fishStats.profitTitle', { scope: formatMonthLabel(monthKey) })
             }
             subtitle={activeProfitFilterHint}
             headerAside={
               <Segmented
-                label="收益统计周期"
+                label={t('fishStats.profitPeriod')}
                 value={profitScope}
                 onChange={setProfitScope}
                 options={
                   [
-                    ['day', '当日'],
-                    ['month', '本月'],
+                    ['day', t('fishStats.periodDay')],
+                    ['month', t('fishStats.periodMonth')],
                   ] as const
                 }
               />
@@ -956,8 +957,8 @@ export function FishingReportPanel({
             onChangeSettings={handleChangeProfitSettings}
             emptyHint={
               profitScope === 'day'
-                ? `${selectedDay} 暂无可估价的已识别鱼种，钓获并识别鱼名后将自动估算直卖与时鱼汤收益。`
-                : `${formatMonthLabel(monthKey)} 暂无可估价的已识别鱼种。`
+                ? t('fishStats.profitDayEmpty', { day: selectedDay })
+                : t('fishStats.profitMonthEmpty', { month: formatMonthLabel(monthKey) })
             }
           />
 
@@ -967,9 +968,9 @@ export function FishingReportPanel({
           <section className="mp-card flex flex-col lg:min-h-0">
             <div className="mp-card-head">
               <div className="flex items-center gap-2 min-w-0">
-                <h2 className="mp-card-title truncate">{formatMonthLabel(monthKey)} 每日渔获</h2>
+                <h2 className="mp-card-title truncate">{t('fishStats.dailyCatches', { month: formatMonthLabel(monthKey) })}</h2>
                 <span className="hidden sm:inline text-xs text-text-muted shrink-0">
-                  {leftView === 'calendar' ? '点日期看明细' : '点柱看明细'}
+                  {leftView === 'calendar' ? t('fishStats.hintClickDay') : t('fishStats.hintClickBar')}
                 </span>
               </div>
               <div className="mp-segmented shrink-0">
@@ -978,14 +979,14 @@ export function FishingReportPanel({
                   onClick={() => setLeftView('calendar')}
                   className={clsx('mp-seg-item', leftView === 'calendar' && 'active')}
                 >
-                  月历
+                  {t('fishStats.viewCalendar')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setLeftView('trend')}
                   className={clsx('mp-seg-item', leftView === 'trend' && 'active')}
                 >
-                  趋势
+                  {t('fishStats.viewTrend')}
                 </button>
               </div>
             </div>
@@ -993,8 +994,8 @@ export function FishingReportPanel({
             {leftView === 'calendar' ? (
               <div className="p-4 flex flex-col gap-2 flex-1">
                 <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-text-muted">
-                  {WEEKDAYS.map((wd) => (
-                    <div key={wd} className="py-1">
+                  {narrowWeekdays().map((wd, idx) => (
+                    <div key={idx} className="py-1">
                       {wd}
                     </div>
                   ))}
@@ -1056,7 +1057,7 @@ export function FishingReportPanel({
                               {hasRadiantFish && (
                                 <span
                                   className="h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-full bg-fuchsia-500"
-                                  title={`当日焕彩个体 ${s!.radiant_catches} 条`}
+                                  title={t('fishStats.dayRadiantTitle', { count: s!.radiant_catches })}
                                 />
                               )}
                               {(hasGoldFish || hasGoldShadow) && (
@@ -1064,15 +1065,17 @@ export function FishingReportPanel({
                                   className="h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-full bg-amber-500"
                                   title={
                                     hasGoldFish
-                                      ? `当日金色品质 ${rc.gold} 条${hasGoldShadow ? ` · 金边鱼影 ${s!.gold_catches} 条` : ''}`
-                                      : `当日金边鱼影 ${s!.gold_catches} 条`
+                                      ? hasGoldShadow
+                                        ? t('fishStats.dayGoldWithEdgeTitle', { gold: rc.gold, edge: s!.gold_catches })
+                                        : t('fishStats.dayGoldTitle', { gold: rc.gold })
+                                      : t('fishStats.dayGoldEdgeTitle', { edge: s!.gold_catches })
                                   }
                                 />
                               )}
                               {hasPurpleFish && (
                                 <span
                                   className="h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-full bg-purple-500"
-                                  title={`当日紫色品质 ${rc.purple} 条`}
+                                  title={t('fishStats.dayPurpleTitle', { count: rc.purple })}
                                 />
                               )}
                             </span>
@@ -1098,26 +1101,32 @@ export function FishingReportPanel({
               <div className="p-4 flex flex-col gap-3 flex-1 justify-between">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <Segmented
-                    label="图表指标"
+                    label={t('fishStats.chartMetric')}
                     value={metric}
                     onChange={setMetric}
                     options={
                       [
-                        ['catches', '钓获'],
-                        ['rare', '紫金'],
-                        ['duration', '时长'],
-                        ['rate', '效率'],
+                        ['catches', t('fishStats.metricCatches')],
+                        ['rare', t('fishStats.metricRare')],
+                        ['duration', t('fishStats.metricDuration')],
+                        ['rate', t('fishStats.metricRate')],
                       ] as const
                     }
                   />
                   <span className="text-xs tabular-nums text-text-secondary">
                     {activeHoverDay.slice(5)} ·{' '}
                     <strong className="text-text-primary font-semibold">
-                      {metric === 'catches' && `${activeHoverVal.toLocaleString('zh-CN')} 条`}
+                      {metric === 'catches' && t('fishStats.hoverFish', { value: activeHoverVal.toLocaleString('zh-CN') })}
                       {metric === 'rare' &&
-                        `${activeHoverVal.toLocaleString('zh-CN')} 条${activeHoverVal > 0 ? `（金${activeHoverRarity.gold}·紫${activeHoverRarity.purple}）` : ''}`}
-                      {metric === 'duration' && `${activeHoverVal.toLocaleString('zh-CN')} 分钟`}
-                      {metric === 'rate' && `${activeHoverVal} 条/时`}
+                        (activeHoverVal > 0
+                          ? t('fishStats.hoverRare', {
+                              value: activeHoverVal.toLocaleString('zh-CN'),
+                              gold: activeHoverRarity.gold,
+                              purple: activeHoverRarity.purple,
+                            })
+                          : t('fishStats.hoverFish', { value: activeHoverVal.toLocaleString('zh-CN') }))}
+                      {metric === 'duration' && t('fishStats.hoverMinutes', { value: activeHoverVal.toLocaleString('zh-CN') })}
+                      {metric === 'rate' && t('fishStats.perHour', { count: activeHoverVal })}
                     </strong>
                   </span>
                 </div>
@@ -1182,11 +1191,18 @@ export function FishingReportPanel({
                 {trendSummary && (
                   <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-text-secondary tabular-nums">
                     <span>
-                      活跃日均 <strong className="text-text-primary">{trendSummary.avg}</strong>
+                      <Trans
+                        i18nKey="fishStats.trendAvg"
+                        values={{ value: trendSummary.avg }}
+                        components={{ strong: <strong className="text-text-primary" /> }}
+                      />
                     </span>
                     <span>
-                      峰值 <strong className="text-text-primary">{trendSummary.peak.val}</strong>（
-                      {trendSummary.peak.day.slice(5)}）
+                      <Trans
+                        i18nKey="fishStats.trendPeak"
+                        values={{ value: trendSummary.peak.val, day: trendSummary.peak.day.slice(5) }}
+                        components={{ strong: <strong className="text-text-primary" /> }}
+                      />
                     </span>
                   </div>
                 )}
@@ -1197,15 +1213,15 @@ export function FishingReportPanel({
           {/* 右卡：选中日渔获明细与流水 */}
           <section className="mp-card flex flex-col min-h-0">
             <div className="mp-card-head flex-wrap">
-              <h2 className="mp-card-title">{selectedDay} · 渔获明细</h2>
+              <h2 className="mp-card-title">{t('fishStats.dayDetails', { day: selectedDay })}</h2>
               <div className="mp-segmented w-full sm:w-auto max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden !gap-0.5 sm:!gap-[2px]">
                 {(
                   [
-                    ['all', '全部'],
-                    ['coastal', '海岸巡逻'],
-                    ['bazaar_bridge', '街市绕桥'],
-                    ['spot', '定点钓鱼'],
-                    ['assist', '常驻提竿'],
+                    ['all', t('fishStats.filterAll')],
+                    ['coastal', t('fishStats.mode.coastal.shortLabel')],
+                    ['bazaar_bridge', t('fishStats.mode.bazaar_bridge.shortLabel')],
+                    ['spot', t('fishStats.mode.spot.shortLabel')],
+                    ['assist', t('fishStats.mode.assist.shortLabel')],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -1228,7 +1244,7 @@ export function FishingReportPanel({
               {availableSpecies.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   <SelectDropdown
-                    ariaLabel="按鱼种筛选"
+                    ariaLabel={t('fishStats.filterBySpecies')}
                     value={fishFilter}
                     onChange={(val) => {
                       setFishFilter(val);
@@ -1240,7 +1256,7 @@ export function FishingReportPanel({
                     triggerClassName="!h-8 !rounded-[8px] !border-border-strong !bg-bg-elevated !px-2.5 !text-xs !text-text-primary"
                     triggerLeading={<Filter className="h-3.5 w-3.5 text-text-muted" />}
                     options={[
-                      { value: 'all', label: '全部鱼种' },
+                      { value: 'all', label: t('fishStats.allSpecies') },
                       ...availableSpecies.map(([name, total]) => {
                         const rarity = getFishRarity(name, knownFishRarity[name]);
                         const dotClass =
@@ -1263,7 +1279,7 @@ export function FishingReportPanel({
                       onClick={() => setFishFilter('all')}
                       className="mp-btn mp-btn-sm mp-btn-ghost"
                     >
-                      清除鱼种筛选
+                      {t('fishStats.clearSpeciesFilter')}
                     </button>
                   )}
                 </div>
@@ -1273,24 +1289,24 @@ export function FishingReportPanel({
               {(selectedDayFish.length > 0 || (selectedDoc?.summary?.unidentified_catches ?? 0) > 0) && (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-text-secondary">
-                    <span>当日钓获鱼种汇总</span>
+                    <span>{t('fishStats.daySpeciesSummary')}</span>
                     {(selectedDayRarityCounts.gold > 0 ||
                       selectedDayRarityCounts.purple > 0 ||
                       (selectedDoc?.summary?.radiant_catches ?? 0) > 0) && (
                       <div className="flex items-center gap-1.5 tabular-nums">
                         {(selectedDoc?.summary?.radiant_catches ?? 0) > 0 && (
                           <span className="mp-pill mp-pill-radiant">
-                            焕彩 {selectedDoc!.summary!.radiant_catches!.toLocaleString('zh-CN')} 条
+                            {t('fishStats.qualityRadiantFish', { value: selectedDoc!.summary!.radiant_catches!.toLocaleString('zh-CN') })}
                           </span>
                         )}
                         {selectedDayRarityCounts.gold > 0 && (
                           <span className="mp-pill mp-pill-gold">
-                            金色 {selectedDayRarityCounts.gold.toLocaleString('zh-CN')} 条
+                            {t('fishStats.qualityGoldFish', { value: selectedDayRarityCounts.gold.toLocaleString('zh-CN') })}
                           </span>
                         )}
                         {selectedDayRarityCounts.purple > 0 && (
                           <span className="mp-pill mp-pill-purple">
-                            紫色 {selectedDayRarityCounts.purple.toLocaleString('zh-CN')} 条
+                            {t('fishStats.qualityPurpleFish', { value: selectedDayRarityCounts.purple.toLocaleString('zh-CN') })}
                           </span>
                         )}
                       </div>
@@ -1305,7 +1321,7 @@ export function FishingReportPanel({
                         ? calcWeightedUnitPrice(priceInfo.sellPrices, profitSettings.starWeights)
                         : null;
                       const chipTitle = priceInfo && unitWeighted !== null
-                        ? `${name} · 加权单价约 ${formatUnitDough(unitWeighted)} 碎钱（1★${priceInfo.sellPrices[0]} / 2★${priceInfo.sellPrices[1]} / 3★${priceInfo.sellPrices[2]}）· ×${qty} 约 ${formatDough(unitWeighted * qty)} 碎钱`
+                        ? t('fishStats.speciesPriceTitleQty', { name, unit: formatUnitDough(unitWeighted), p1: priceInfo.sellPrices[0], p2: priceInfo.sellPrices[1], p3: priceInfo.sellPrices[2], qty, total: formatDough(unitWeighted * qty) })
                         : undefined;
                       return (
                         <button
@@ -1342,7 +1358,7 @@ export function FishingReportPanel({
                     })}
                     {(selectedDoc?.summary?.unidentified_catches ?? 0) > 0 && (
                       <span className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-dashed border-border bg-bg-canvas px-2 text-xs tabular-nums text-text-muted">
-                        <span>未识别名称</span>
+                        <span>{t('fishStats.unidentifiedNames')}</span>
                         <span>×{selectedDoc!.summary!.unidentified_catches}</span>
                       </span>
                     )}
@@ -1353,20 +1369,20 @@ export function FishingReportPanel({
               {/* 当日单次钓鱼会话流水 */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold text-text-secondary">
-                  <span>单次钓鱼记录</span>
+                  <span>{t('fishStats.singleSessions')}</span>
                   <span className="font-normal text-text-muted tabular-nums">
-                    {filteredSessions.length} 场
+                    {t('fishStats.sessionsField', { count: filteredSessions.length })}
                   </span>
                 </div>
 
                 {loading && !data ? (
-                  <div className="py-10 text-center text-xs text-text-muted">正在加载渔获统计…</div>
+                  <div className="py-10 text-center text-xs text-text-muted">{t('fishStats.loadingFish')}</div>
                 ) : filteredSessions.length === 0 ? (
                   <div className="rounded-[8px] border border-dashed border-border bg-bg-canvas px-4 py-8 text-center text-xs text-text-muted">
                     <p>
                       {selectedDoc?.sessions?.length
-                        ? '当前筛选条件下没有匹配的钓鱼会话，请切换模式或鱼种筛选。'
-                        : `${selectedDay} 暂无钓鱼记录。运行定点钓鱼、海岸巡逻、街市绕桥或常驻自动提竿后将实时记入此处。`}
+                        ? t('fishStats.noSessionMatch')
+                        : t('fishStats.noSessionDay', { day: selectedDay })}
                     </p>
                   </div>
                 ) : (
@@ -1423,7 +1439,7 @@ export function FishingReportPanel({
                               {sessionEndTime
                                 ? ` – ${formatTimeOnly(sessionEndTime)}`
                                 : session.status === 'running'
-                                  ? ' – 进行中'
+                                  ? ` – ${t('fishStats.ongoing')}`
                                   : ''}
                             </span>
                             <span className="mp-pill mp-pill-accent">{modeInfo.shortLabel}</span>
@@ -1438,17 +1454,17 @@ export function FishingReportPanel({
                             {session.status === 'running' && (
                               <span className="mp-pill mp-pill-ok">
                                 <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                                进行中
+                                {t('fishStats.ongoing')}
                               </span>
                             )}
                             {session.status === 'stopped' && (
                               <span className="mp-pill mp-pill-neutral">
-                                {session.stop_reason || '手动停止'}
+                                {session.stop_reason || t('fishStats.stoppedManually')}
                               </span>
                             )}
                             {session.status === 'interrupted' && (
                               <span className="mp-pill mp-pill-warn">
-                                {session.stop_reason || '异常中断'}
+                                {session.stop_reason || t('fishStats.interrupted')}
                               </span>
                             )}
                             {session.status === 'completed' && session.stop_reason && (
@@ -1456,45 +1472,45 @@ export function FishingReportPanel({
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-                            <span>耗时 {formatDuration(session.duration_secs)}</span>
-                            {cph > 0 && <span>效率 {cph} 条/时</span>}
+                            <span>{t('fishStats.duration', { value: formatDuration(session.duration_secs) })}</span>
+                            {cph > 0 && <span>{t('fishStats.efficiency', { value: t('fishStats.perHour', { count: cph }) })}</span>}
                             {sessionProfit.pricedCount > 0 && (
                               <span
                                 className="font-semibold text-text-primary"
-                                title={`生鱼直卖约 ${formatDough(sessionProfit.directWeighted)} 碎钱（1★–3★ ${formatDough(sessionProfit.directMin)}~${formatDough(sessionProfit.directMax)}）；时鱼汤方案约 ${formatDough(sessionProfit.soupStrategyWeighted)} 碎钱（可煮 ${sessionProfit.soupPotCount} 锅）`}
+                                title={t('fishStats.sessionProfitTitle', { direct: formatDough(sessionProfit.directWeighted), min: formatDough(sessionProfit.directMin), max: formatDough(sessionProfit.directMax), soup: formatDough(sessionProfit.soupStrategyWeighted), pots: sessionProfit.soupPotCount })}
                               >
-                                估约 {formatDough(sessionProfit.directWeighted)} 碎钱
+                                {t('fishStats.estimateAbout', { value: formatDough(sessionProfit.directWeighted) })}
                                 {sessionProfit.soupNetGainWeighted > 0
-                                  ? `（煮汤 ${formatDough(sessionProfit.soupStrategyWeighted)}）`
+                                  ? t('fishStats.soupSuffix', { value: formatDough(sessionProfit.soupStrategyWeighted) })
                                   : ''}
                               </span>
                             )}
                             {sessionGoldQuality > 0 && (
                               <span className="font-semibold text-[#b45309] dark:text-amber-300">
-                                金色 {sessionGoldQuality} 条
+                                {t('fishStats.qualityGoldFish', { value: sessionGoldQuality })}
                               </span>
                             )}
                             {sessionPurpleQuality > 0 && (
                               <span className="font-semibold text-[#7c3aed] dark:text-purple-300">
-                                紫色 {sessionPurpleQuality} 条
+                                {t('fishStats.qualityPurpleFish', { value: sessionPurpleQuality })}
                               </span>
                             )}
                             {(session.radiant_catches ?? 0) > 0 && (
                               <span className="font-semibold text-[#c026d3] dark:text-fuchsia-300">
-                                焕彩 {session.radiant_catches} 条
+                                {t('fishStats.qualityRadiantFish', { value: session.radiant_catches })}
                               </span>
                             )}
                             {session.gold_catches > 0 && (
-                              <span>金边 {session.gold_catches} 条</span>
+                              <span>{t('fishStats.goldEdgeFish', { count: session.gold_catches })}</span>
                             )}
                             {session.new_catches > 0 && (
-                              <span className="text-accent">新图鉴 {session.new_catches} 次</span>
+                              <span className="text-accent">{t('fishStats.newEntriesTimes', { count: session.new_catches })}</span>
                             )}
-                            {session.eats > 0 && <span>进食 {session.eats} 次</span>}
-                            {session.escaped > 0 && <span>跑鱼 {session.escaped} 次</span>}
-                            {session.timeouts > 0 && <span>超时 {session.timeouts} 次</span>}
+                            {session.eats > 0 && <span>{t('fishStats.eatsTimes', { count: session.eats })}</span>}
+                            {session.escaped > 0 && <span>{t('fishStats.escapedTimes', { count: session.escaped })}</span>}
+                            {session.timeouts > 0 && <span>{t('fishStats.timeoutsTimes', { count: session.timeouts })}</span>}
                             {session.record_harvest === false && (
-                              <span className="text-text-muted">（未开启鱼名识别）</span>
+                              <span className="text-text-muted">{t('fishStats.namesOff')}</span>
                             )}
                           </div>
                           {(sessionFish.length > 0 || (session.unidentified_catches ?? 0) > 0) && (
@@ -1526,7 +1542,7 @@ export function FishingReportPanel({
                               })}
                               {(session.unidentified_catches ?? 0) > 0 && (
                                 <span className="inline-flex h-6 items-center rounded-[4px] border border-dashed border-border bg-bg-elevated px-2 text-xs tabular-nums text-text-muted">
-                                  未识别 ×{session.unidentified_catches}
+                                  {t('fishStats.unidentifiedCount', { count: session.unidentified_catches })}
                                 </span>
                               )}
                             </div>
@@ -1539,7 +1555,7 @@ export function FishingReportPanel({
               </div>
 
               <p className="text-xs leading-5 text-text-muted">
-                口径说明：按《星布谷地》每日 06:00 游戏日切分，统一记录定点钓鱼、海岸巡逻、星空街市绕桥与常驻辅助自动提竿的实时渔获进度；长挂机会话随钓随存，中途手动停止或异常退出均保留已钓记录。
+                {t('fishStats.footnote')}
               </p>
             </div>
           </section>
@@ -1549,14 +1565,14 @@ export function FishingReportPanel({
 
       <ConfirmDialog
         open={pendingClearTarget !== null}
-        title="清空本地钓鱼统计"
+        title={t('fishStats.clearKindTitle', { label: t('fishStats.kind.fish.clearLabel') })}
         message={
           pendingClearTarget?.isScoped && pendingClearTarget.label
-            ? `确定要清空「${pendingClearTarget.label}」的本地钓鱼统计记录吗？不会影响其他账号的记录，此操作无法撤销，建议先点击「导出」备份。`
-            : '确定要清空所有本地钓鱼统计记录吗？此操作无法撤销，建议先点击「导出」备份。'
+            ? t('fishStats.clearConfirmFishScoped', { account: pendingClearTarget.label })
+            : t('fishStats.clearConfirmFishAll')
         }
-        confirmText="确认清空"
-        cancelText="取消"
+        confirmText={t('fishStats.confirmClear')}
+        cancelText={t('common.cancel')}
         destructive
         onConfirm={() => {
           const target = pendingClearTarget;

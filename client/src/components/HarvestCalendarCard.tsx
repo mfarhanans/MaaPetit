@@ -2,8 +2,7 @@ import clsx from 'clsx';
 import { CalendarDays } from 'lucide-react';
 import { SelectDropdown } from './ui/SelectDropdown';
 import { type HarvestDayDoc, type HarvestKindMeta } from '@/utils/harvestStats';
-
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
+import { narrowWeekdays } from '@/utils/uiLocale';
 
 export interface HarvestCalendarCardProps {
   meta: HarvestKindMeta;
@@ -66,8 +65,8 @@ export function HarvestCalendarCard({
       </div>
 
       <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-text-muted">
-        {WEEKDAYS.map((wd) => (
-          <div key={wd} className="py-1">
+        {narrowWeekdays().map((wd, idx) => (
+          <div key={idx} className="py-1">
             {wd}
           </div>
         ))}

@@ -14,6 +14,8 @@ vi.mock('@/components/ui/SelectDropdown', () => ({
     key: option.value, onClick: () => props.onChange(option.value),
   }, option.leading, option.label))),
 }));
+// The shared i18n stub returns bare keys; resolve against zh-CN so option labels are asserted.
+vi.mock('@/i18n', async () => (await import('./helpers/zhCnI18nMock')).zhCnI18nMock());
 vi.mock('@/components/FishingProfitCard', () => ({ FishingProfitCard: () => null }));
 
 const day = '2026-12-01';
