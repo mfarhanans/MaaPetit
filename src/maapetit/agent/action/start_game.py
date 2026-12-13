@@ -19,6 +19,7 @@ from maa.custom_action import CustomAction
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import GameFrameSizeError, parse_game_frame
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.navigation.models import GameWindowClosed
 from maapetit.agent.network_recovery import (
@@ -160,7 +161,7 @@ class StartGameAction(CustomAction):
 
         try:
             started = time.monotonic()
-            runtime.log(f"正在检测《星布谷地》启动与主页状态（超时上限 {timeout} 秒）……")
+            runtime.log(tr("start_game.detecting", timeout=timeout))
             deadline = started + timeout
             clicked_start = False
             clicked_enter = False
@@ -196,7 +197,7 @@ class StartGameAction(CustomAction):
                     case NetworkStopped():
                         return False
                     case NetworkRecovered():
-                        runtime.log("已进入《星布谷地》游戏主页。")
+                        runtime.log(tr("start_game.home_reached"))
                         return True
                     case NetworkHandback(frame=hb_frame):
                         frame = hb_frame
@@ -207,7 +208,7 @@ class StartGameAction(CustomAction):
 
                 # 1. Already inside the 3D world / playable HUD -> done!
                 if _is_in_game_ready(runtime, frame):
-                    runtime.log("已进入《星布谷地》游戏主页。")
+                    runtime.log(tr("start_game.home_reached"))
                     return True
 
                 now = time.monotonic()
@@ -217,7 +218,7 @@ class StartGameAction(CustomAction):
                 if start_hit is not None:
                     if now - last_action_at >= 2.2:
                         if not clicked_start:
-                            runtime.log("检测到标题界面「开始游戏」，正在点击……")
+                            runtime.log(tr("start_game.title_start"))
                         clicked_start = True
                         runtime.click_box(start_hit.box, post_delay=1.6)
                         last_action_at = time.monotonic()
@@ -230,7 +231,7 @@ class StartGameAction(CustomAction):
                 if enter_hit is not None:
                     if now - last_action_at >= 2.2:
                         if not clicked_enter:
-                            runtime.log("检测到「进入游戏」，正在进入游戏主页……")
+                            runtime.log(tr("start_game.enter_game"))
                         clicked_enter = True
                         runtime.click_box(enter_hit.box, post_delay=2.0)
                         last_action_at = time.monotonic()
@@ -247,7 +248,7 @@ class StartGameAction(CustomAction):
                                 self.restart_requested = True
                                 context.tasker.post_stop()
                                 return False
-                            runtime.log("检测到资源更新完成重启提示，已点击确认。")
+                            runtime.log(tr("start_game.restart_confirmed"))
                             clicked = runtime.click_box(btn.box, post_delay=0.0)
                             if not clicked:
                                 last_action_at = time.monotonic()
@@ -279,7 +280,7 @@ class StartGameAction(CustomAction):
                             self.restart_requested = True
                             context.tasker.post_stop()
                             return False
-                        runtime.log("检测到资源更新完成重启提示，已点击确认。")
+                        runtime.log(tr("start_game.restart_confirmed"))
                         runtime.click_box(btn.box, post_delay=1.0)
                         last_action_at = time.monotonic()
                     time.sleep(1.0)
@@ -288,7 +289,7 @@ class StartGameAction(CustomAction):
                 if runtime.find_text(UPDATE_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True) is not None:
                     btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True)
                     if btn is not None and now - last_action_at >= 3.0:
-                        runtime.log("检测到游戏内资源更新提示，已点击确认更新。")
+                        runtime.log(tr("start_game.update_confirmed"))
                         runtime.click_box(btn.box, post_delay=1.5)
                         last_action_at = time.monotonic()
                     else:
@@ -309,7 +310,7 @@ class StartGameAction(CustomAction):
                     case NetworkStopped():
                         return False
                     case NetworkRecovered():
-                        runtime.log("已进入《星布谷地》游戏主页。")
+                        runtime.log(tr("start_game.home_reached"))
                         return True
                     case NetworkHandback():
                         continue
@@ -333,11 +334,11 @@ class StartGameAction(CustomAction):
                     and runtime.find_text(LOGIN_TOAST_KEYWORDS, roi=LOGIN_TOAST_ROI, frame=frame, ignore_case=True) is None
                 ):
                     login_hint_logged = True
-                    runtime.log("检测到账号登录弹窗，请手动完成登录后程序将继续自动进入游戏。")
+                    runtime.log(tr("start_game.login_prompt"))
 
                 time.sleep(1.0)
 
-            runtime.log("等待《星布谷地》进入游戏主页超时，请检查登录或更新提示。")
+            runtime.log(tr("start_game.timeout"))
             context.tasker.post_stop()
             return False
         finally:

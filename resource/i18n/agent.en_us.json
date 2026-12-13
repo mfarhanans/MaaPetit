@@ -1,1 +1,23 @@
-{}
+{
+  "close_game.closed_forced": "Petit Planet closed.",
+  "close_game.closed_graceful": "Petit Planet closed normally.",
+  "close_game.closed_window": "Petit Planet window closed.",
+  "close_game.closing": "Closing the Petit Planet window...",
+  "close_game.force_killing": "The window did not exit in time, force-ending the Petit Planet process...",
+  "close_game.kill_failed": "Could not end the Petit Planet process. Check permissions and close it manually.",
+  "close_game.linux_unsupported": "Closing the game is only supported on Windows because Linux cannot list game processes. Please quit the game manually.",
+  "close_game.no_window": "No connected Windows game window found, skipping close.",
+  "close_game.still_running": "Close request sent, but the game has not exited yet (you can enable the force-kill timeout in the options).",
+  "close_game.window_closed": "The Petit Planet window is closed.",
+  "close_game.window_info_failed": "Could not read the connected game window: {exc}",
+  "close_game.wrong_window": "The connected window is not Petit Planet, so nothing was closed for safety.",
+  "game_key.failed": "Game key not sent: {error}",
+  "start_game.detecting": "Checking Petit Planet startup and the home screen (timeout {timeout} s)...",
+  "start_game.enter_game": "Found \"Enter Game\", entering the home screen...",
+  "start_game.home_reached": "Petit Planet home screen reached.",
+  "start_game.login_prompt": "Found the account login dialog. Please log in manually and the run will continue into the game.",
+  "start_game.restart_confirmed": "Found the \"resources updated, restart\" prompt and confirmed it.",
+  "start_game.timeout": "Timed out waiting for Petit Planet to reach the home screen. Check for a login or update prompt.",
+  "start_game.title_start": "Found \"Start Game\" on the title screen, clicking...",
+  "start_game.update_confirmed": "Found the in-game resource update prompt and confirmed the update."
+}

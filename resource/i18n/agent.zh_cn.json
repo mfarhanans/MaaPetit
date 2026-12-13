@@ -1,1 +1,23 @@
-{}
+{
+  "close_game.closed_forced": "已关闭《星布谷地》。",
+  "close_game.closed_graceful": "已正常关闭《星布谷地》。",
+  "close_game.closed_window": "已关闭《星布谷地》窗口。",
+  "close_game.closing": "正在关闭《星布谷地》游戏窗口……",
+  "close_game.force_killing": "窗口未在预期时间内退出，正在强制结束《星布谷地》进程……",
+  "close_game.kill_failed": "未能结束《星布谷地》进程，请检查权限后手动关闭。",
+  "close_game.linux_unsupported": "Linux 端无法枚举游戏进程，关闭游戏仅支持 Windows；请手动退出游戏。",
+  "close_game.no_window": "未找到已连接的 Windows 游戏窗口，跳过关闭。",
+  "close_game.still_running": "已发送关闭请求，但游戏尚未退出（可在选项中开启超时强制结束）。",
+  "close_game.window_closed": "《星布谷地》窗口已关闭。",
+  "close_game.window_info_failed": "无法读取当前连接的游戏窗口信息：{exc}",
+  "close_game.wrong_window": "当前连接窗口不是《星布谷地》，为安全起见未执行关闭。",
+  "game_key.failed": "游戏按键未执行：{error}",
+  "start_game.detecting": "正在检测《星布谷地》启动与主页状态（超时上限 {timeout} 秒）……",
+  "start_game.enter_game": "检测到「进入游戏」，正在进入游戏主页……",
+  "start_game.home_reached": "已进入《星布谷地》游戏主页。",
+  "start_game.login_prompt": "检测到账号登录弹窗，请手动完成登录后程序将继续自动进入游戏。",
+  "start_game.restart_confirmed": "检测到资源更新完成重启提示，已点击确认。",
+  "start_game.timeout": "等待《星布谷地》进入游戏主页超时，请检查登录或更新提示。",
+  "start_game.title_start": "检测到标题界面「开始游戏」，正在点击……",
+  "start_game.update_confirmed": "检测到游戏内资源更新提示，已点击确认更新。"
+}
