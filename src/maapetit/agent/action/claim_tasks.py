@@ -20,6 +20,7 @@ import numpy as np
 from maa.custom_action import CustomAction
 
 from maapetit.agent.fishing_stats import detect_account_key
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.redeem_codes import (
     REDEEM_DEFINITE_TERMINAL_KEYWORDS,
@@ -339,19 +340,19 @@ class ClaimMailAction(CustomAction):
     def _run_with_runtime(self, runtime: ClaimTaskRuntime, *, delete_read: bool = False) -> bool:
         mail_tpl = load_resource_bgr("ui/phone_mail.png")
 
-        runtime.log("开始执行【领取飞件箱】……")
+        runtime.log(tr("claims.mail_start"))
         frame = runtime.capture()
         in_mail = runtime.find_text(("飞件箱", "日常飞件", "系统飞件"), roi=(20, 15, 480, 120), frame=frame) is not None
 
         if not in_mail:
             if not _ensure_phone_open(runtime):
-                runtime.log("未能打开手机界面，跳过领取飞件箱。")
+                runtime.log(tr("claims.mail_phone_failed"))
                 return False
             frame = runtime.capture()
             mail_pt = _match_template_center(frame, mail_tpl, PHONE_DOCK_ROI, threshold=0.74) or PHONE_MAIL_FALLBACK
             runtime.click(mail_pt[0], mail_pt[1], post_delay=0.9)
             if runtime.wait_for_text(("飞件箱", "日常飞件", "系统飞件"), roi=(20, 15, 480, 120), timeout=4.0) is None:
-                runtime.log("未检测到飞件箱界面，已安全返回。")
+                runtime.log(tr("claims.mail_not_found"))
                 _finish_phone_subpage(runtime)
                 return False
 
@@ -375,8 +376,8 @@ class ClaimMailAction(CustomAction):
                 runtime.click_text(("确认", "确定"), roi=(380, 320, 520, 260), post_delay=0.5)
 
         _finish_phone_subpage(runtime)
-        suffix = "（并清理已读）" if delete_read else ""
-        runtime.log(f"【领取飞件箱】完成：已处理 {' / '.join(claimed_tabs)}{suffix}。")
+        tabs = " / ".join(claimed_tabs)
+        runtime.log(tr("claims.mail_done_cleaned", tabs=tabs) if delete_read else tr("claims.mail_done", tabs=tabs))
         return True
 
     def run(self, context, argv):
@@ -433,7 +434,7 @@ class ClaimEventsAction(CustomAction):
 
     def run(self, context, argv):
         runtime = Runtime(context, allow_background=True)
-        runtime.log("开始执行【活动中心签到与领奖】……")
+        runtime.log(tr("claims.events_start"))
 
         frame = runtime.capture()
         in_events = runtime.find_text("活动中心", roi=EVENTS_HEADER_ROI, frame=frame) is not None
@@ -446,14 +447,14 @@ class ClaimEventsAction(CustomAction):
                 opened_via_shortcut = runtime.wait_for_text("活动中心", roi=EVENTS_HEADER_ROI, timeout=2.5) is not None
             if not opened_via_shortcut:
                 if not _ensure_phone_open(runtime):
-                    runtime.log("未能打开手机界面，跳过活动中心。")
+                    runtime.log(tr("claims.events_phone_failed"))
                     return False
                 if runtime.click_text("活动中心", roi=PHONE_APPS_ROI, post_delay=1.0) is None:
-                    runtime.log("未在手机界面识别到「活动中心」，已安全返回。")
+                    runtime.log(tr("claims.events_not_found"))
                     _finish_phone_subpage(runtime)
                     return False
                 if runtime.wait_for_text("活动中心", roi=EVENTS_HEADER_ROI, timeout=4.5) is None:
-                    runtime.log("未能进入活动中心，已安全返回。")
+                    runtime.log(tr("claims.events_open_failed"))
                     _finish_phone_subpage(runtime)
                     return False
 
@@ -499,7 +500,7 @@ class ClaimEventsAction(CustomAction):
                 frame = runtime.capture()
 
         _finish_phone_subpage(runtime)
-        runtime.log(f"【活动中心签到与领奖】完成：共触发安全领奖/签到 {total_claimed} 次。")
+        runtime.log(tr("claims.events_done", total_claimed=total_claimed))
         return True
 
 
@@ -509,7 +510,7 @@ class ClaimBazaarDailyAction(CustomAction):
 
     def run(self, context, argv):
         runtime = Runtime(context, allow_background=True)
-        runtime.log("开始执行【星空街市 · 每日交游领奖】……")
+        runtime.log(tr("claims.bazaar_start"))
 
         frame = runtime.capture()
         in_guide = runtime.find_text(("街市导览", "每日交游"), roi=(20, 15, 420, 260), frame=frame) is not None
@@ -539,7 +540,7 @@ class ClaimBazaarDailyAction(CustomAction):
                     frame = runtime.capture()
                     in_guide = True
         if not in_guide:
-            runtime.log("未能进入星空街市或打开「街市导览」界面，已安全返回。")
+            runtime.log(tr("claims.bazaar_open_failed"))
             return False
 
         # Ensure first tab (每日交游) is active
@@ -574,8 +575,11 @@ class ClaimBazaarDailyAction(CustomAction):
         else:
             runtime.press_key(27, post_delay=0.6)
 
-        extra = f"（{cap_info}）" if cap_info else ""
-        runtime.log(f"【星空街市 · 每日交游领奖】完成：共领取 {claimed} 项奖励{extra}。")
+        runtime.log(
+            tr("claims.bazaar_done_cap", claimed=claimed, cap_info=cap_info)
+            if cap_info
+            else tr("claims.bazaar_done", claimed=claimed)
+        )
         return True
 
 
@@ -585,7 +589,7 @@ class ClaimFootprintsAction(CustomAction):
 
     def _run_with_runtime(self, runtime: ClaimTaskRuntime) -> bool:
         badge_tpl = load_resource_bgr("ui/gift_badge.png")
-        runtime.log("开始执行【领取足迹手册】……")
+        runtime.log(tr("claims.footprints_start"))
 
         frame = runtime.capture()
         in_fp = runtime.find_text(FOOTPRINTS_HEADER_KEYWORDS, roi=FOOTPRINTS_HEADER_ROI, frame=frame) is not None
@@ -608,7 +612,7 @@ class ClaimFootprintsAction(CustomAction):
                 if _ensure_phone_open(runtime):
                     runtime.click_text("络米足迹", roi=PHONE_APPS_ROI, post_delay=1.0)
             if runtime.wait_for_text(FOOTPRINTS_HEADER_KEYWORDS, roi=FOOTPRINTS_HEADER_ROI, timeout=4.0) is None:
-                runtime.log("未能打开「足迹手册」，已安全返回。")
+                runtime.log(tr("claims.footprints_open_failed"))
                 _finish_phone_subpage(runtime)
                 return False
 
@@ -624,10 +628,10 @@ class ClaimFootprintsAction(CustomAction):
         _finish_phone_subpage(runtime)
         if claimed_daily > 0:
             runtime.log(
-                f"【领取足迹手册】完成：共领取 {claimed + claimed_daily} 项奖励（常驻 {claimed} 项，每日绕圈 {claimed_daily} 次）。"
+                tr("claims.footprints_done_split", total=claimed + claimed_daily, claimed=claimed, claimed_daily=claimed_daily)
             )
         else:
-            runtime.log(f"【领取足迹手册】完成：共领取 {claimed} 项足迹奖励。")
+            runtime.log(tr("claims.footprints_done", claimed=claimed))
         return True
 
     def run(self, context, argv):
@@ -848,17 +852,17 @@ class RedeemCodesAction(CustomAction):
         skipped_total = len(skipped_codes)
         if not codes:
             if skipped_total > 0:
-                runtime.log(f"【兑换码兑换】共 {skipped_total} 个兑换码均已记录兑换过，无需重复兑换。")
+                runtime.log(tr("claims.redeem_all_recorded", skipped_total=skipped_total))
             else:
-                runtime.log("未填写兑换码且未启用在线兑换码，已跳过。")
+                runtime.log(tr("claims.redeem_no_codes"))
             return True
 
         gear_tpl = load_resource_bgr("ui/phone_settings.png")
         acct_tpl = load_resource_bgr("ui/settings_account.png")
 
-        skip_note = f"（已跳过 {skipped_total} 个已记录兑换码）" if skipped_total else ""
-        acct_note = "，已绑定当前账号 UID" if account_key is not None else ""
-        runtime.log(f"开始执行【兑换码兑换】（待提交 {len(codes)} 个{skip_note}{acct_note}）……")
+        skip_note = tr("claims.redeem_skip_note", skipped_total=skipped_total) if skipped_total else ""
+        acct_note = tr("claims.redeem_acct_note") if account_key is not None else ""
+        runtime.log(tr("claims.redeem_start", count=len(codes), skip_note=skip_note, acct_note=acct_note))
 
         # 1. Navigate to 设置 -> 账号 (skip if redeem modal or account page is already open).
         frame = initial_frame if initial_frame is not None else runtime.capture()
@@ -868,7 +872,7 @@ class RedeemCodesAction(CustomAction):
             in_settings = runtime.find_text("设置", roi=SETTINGS_HEADER_ROI, frame=frame) is not None
             if not in_settings:
                 if not _ensure_phone_open(runtime):
-                    runtime.log("未能打开手机界面，跳过兑换码兑换。")
+                    runtime.log(tr("claims.redeem_phone_failed"))
                     return False
                 # #363：手机面板弹出后会先出现一张空白加载帧，若此时直接点齿轮（或按坐标兜底）必然失败。
                 # 这里先等内容真正渲染出来（最长 5 秒），期间若手机被收起就重开一次。
@@ -890,13 +894,13 @@ class RedeemCodesAction(CustomAction):
                     # 模板始终没命中时，只有确认手机内容已就绪才用坐标兜底；
                     # 仍是空白加载帧就安全退出，避免在空面板上盲点。
                     if not _is_phone_open(runtime, runtime.capture()):
-                        runtime.log("手机界面未渲染出内容（空白加载帧），已安全返回。")
+                        runtime.log(tr("claims.redeem_blank_phone"))
                         _finish_phone_subpage(runtime)
                         return False
                     gear_pt = PHONE_SETTINGS_FALLBACK
                 runtime.click(gear_pt[0], gear_pt[1], post_delay=0.9)
                 if runtime.wait_for_text("设置", roi=SETTINGS_HEADER_ROI, timeout=4.0) is None:
-                    runtime.log("未能进入设置界面，已安全返回。")
+                    runtime.log(tr("claims.redeem_settings_failed"))
                     _finish_phone_subpage(runtime)
                     return False
 
@@ -906,7 +910,7 @@ class RedeemCodesAction(CustomAction):
                 acct_pt = _match_template_center(frame, acct_tpl, SETTINGS_TOP_PILL_ROI, threshold=0.72) or SETTINGS_ACCOUNT_FALLBACK
                 runtime.click(acct_pt[0], acct_pt[1], post_delay=0.75)
                 if runtime.wait_for_text("前往兑换", roi=REDEEM_GO_ROI, timeout=3.5) is None:
-                    runtime.log("未在设置→账号页找到「前往兑换」，已安全返回。")
+                    runtime.log(tr("claims.redeem_entry_missing"))
                     _finish_phone_subpage(runtime)
                     return False
 
@@ -924,7 +928,7 @@ class RedeemCodesAction(CustomAction):
                 codes = [c for c in candidate_codes if c not in done_codes]
                 if not codes:
                     _finish_phone_subpage(runtime)
-                    runtime.log(f"【兑换码兑换】识别当前账号后确认共 {len(candidate_codes)} 个兑换码均已兑换，已跳过。")
+                    runtime.log(tr("claims.redeem_account_all_done", count=len(candidate_codes)))
                     return True
 
         target_account_key = account_key or "default"
@@ -963,7 +967,7 @@ class RedeemCodesAction(CustomAction):
                         if runtime.click_text("前往兑换", roi=REDEEM_GO_ROI, post_delay=0.65) is None:
                             runtime.click(REDEEM_GO_FALLBACK[0], REDEEM_GO_FALLBACK[1], post_delay=0.65)
                         if runtime.wait_for_text(("请输入兑换码", "输入兑换码"), roi=REDEEM_MODAL_TITLE_ROI, timeout=3.5) is None:
-                            runtime.log(f"第 {idx} 个兑换码（{code}）未弹出输入框，跳过。")
+                            runtime.log(tr("claims.redeem_no_input", idx=idx, code=code))
                             continue
                         modal_open = True
                 else:
@@ -1007,7 +1011,11 @@ class RedeemCodesAction(CustomAction):
                                 status=outcome,
                                 message=msg_text,
                             )
-                        runtime.log(f"兑换码 {code}：{msg_text or '已提交'}", detail=True)
+                        runtime.log(tr(
+                            "claims.redeem_result",
+                            code=code,
+                            message=msg_text or tr("claims.redeem_submitted"),
+                        ), detail=True)
                         if runtime.click_text("确认", roi=REDEEM_CONFIRM_ROI, post_delay=0.65, exact=True) is None:
                             runtime.click(REDEEM_CONFIRM_FALLBACK[0], REDEEM_CONFIRM_FALLBACK[1], post_delay=0.65)
                         modal_open = False
@@ -1025,14 +1033,14 @@ class RedeemCodesAction(CustomAction):
                                 status=outcome,
                                 message=msg_text,
                             )
-                        runtime.log(f"兑换码 {code}：{msg_text or '内联提示失败'}", detail=True)
+                        runtime.log(tr("claims.redeem_result", code=code, message=msg_text or '内联提示失败'), detail=True)
                         resolved = True
                         break
 
                     runtime.sleep(0.35)
 
                 if not resolved:
-                    runtime.log(f"兑换码 {code} 未检测到结果提示，继续下一个。", detail=True)
+                    runtime.log(tr("claims.redeem_no_result", code=code), detail=True)
         finally:
             _restore_borrowed_clipboard()
 
@@ -1041,7 +1049,7 @@ class RedeemCodesAction(CustomAction):
             runtime.click(REDEEM_MODAL_CLOSE_PT[0], REDEEM_MODAL_CLOSE_PT[1], post_delay=0.5)
 
         _finish_phone_subpage(runtime)
-        runtime.log(f"【兑换码兑换】完成：共提交 {len(codes)} 个，成功 {succeeded} 个（奖励请前往飞件箱领取）。")
+        runtime.log(tr("claims.redeem_done", count=len(codes), succeeded=succeeded))
         return True
 
 
@@ -1051,7 +1059,7 @@ class ClaimEncyclopediaAction(CustomAction):
 
     def _run_with_runtime(self, runtime: ClaimTaskRuntime) -> bool:
         badge_tpl = load_resource_bgr("ui/gift_badge.png")
-        runtime.log("开始执行【领取万象收藏】……")
+        runtime.log(tr("claims.omnidex_start"))
 
         claimed = 0
         frame = runtime.capture()
@@ -1086,14 +1094,14 @@ class ClaimEncyclopediaAction(CustomAction):
 
         if not in_main:
             if not _ensure_phone_open(runtime):
-                runtime.log("未能打开手机界面，跳过领取万象收藏。")
+                runtime.log(tr("claims.omnidex_phone_failed"))
                 return False
             if runtime.click_text("万象收藏", roi=PHONE_APPS_ROI, post_delay=1.0) is None:
-                runtime.log("未在手机界面识别到「万象收藏」，已安全返回。")
+                runtime.log(tr("claims.omnidex_not_found"))
                 _finish_phone_subpage(runtime)
                 return False
             if runtime.wait_for_text("万象收藏", roi=ENCYCLOPEDIA_HEADER_ROI, timeout=4.5) is None:
-                runtime.log("未能进入万象收藏界面，已安全返回。")
+                runtime.log(tr("claims.omnidex_open_failed"))
                 _finish_phone_subpage(runtime)
                 return False
 
@@ -1107,7 +1115,7 @@ class ClaimEncyclopediaAction(CustomAction):
             return False
 
         _finish_phone_subpage(runtime)
-        runtime.log(f"【领取万象收藏】完成：共领取 {claimed} 项收藏奖励。")
+        runtime.log(tr("claims.omnidex_done", claimed=claimed))
         return True
 
     def run(self, context, argv):
@@ -1142,7 +1150,7 @@ class AutoNavigateAction(CustomAction):
             return ok
 
         target_name = "艾莎莎尼" if mode == "aisashani" else (custom_npc or "艾莎莎尼")
-        runtime.log(f"开始自动寻路寻找友邻「{target_name}」……")
+        runtime.log(tr("claims.nav_start", target_name=target_name))
         if not start_map_tracking(runtime, target_name, category="友邻"):
             record_task_metrics(mode=mode, stage="map_track_failed")
             emit_event(
@@ -1166,7 +1174,7 @@ class AutoNavigateAction(CustomAction):
             },
         )
         if ok:
-            runtime.log(f"【自动寻路】已到达「{target_name}」身边。")
+            runtime.log(tr("claims.nav_arrived", target_name=target_name))
         else:
-            runtime.log(f"【自动寻路】未能在限时内到达「{target_name}」，请检查周边地形。")
+            runtime.log(tr("claims.nav_timeout", target_name=target_name))
         return ok
