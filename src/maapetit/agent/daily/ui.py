@@ -89,6 +89,7 @@ SAFE_EMPTY_POINT = (640, 680)
 # Language-independent cues (templates shipped with the resource pack).
 HUD_TOOL_TAB_ROI = (1175, 570, 90, 60)
 PHONE_DOCK_ROI = (100, 570, 390, 90)
+PHONE_PANEL_ROI = (60, 178, 460, 500)
 PHONE_DOCK_TEMPLATES = ("ui/phone_mail.png", "ui/phone_settings.png")
 
 
@@ -154,7 +155,9 @@ class GameUI:
         image = self.runtime.capture() if frame is None else frame
         if any(_template_hit(image, tpl, PHONE_DOCK_ROI, 0.78) for tpl in PHONE_DOCK_TEMPLATES):
             return True
-        hits = self.runtime.ocr(frame=image)
+        # The English HUD lists shortcut labels (Event Center, Starcove, Footprints...) on the right side, so only
+        # count app labels inside the phone panel area.
+        hits = self.runtime.ocr(frame=image, roi=PHONE_PANEL_ROI)
         matched_apps = set()
         for app_id, labels in PHONE_APPS.items():
             for hit in hits:
@@ -258,6 +261,21 @@ class GameUI:
             self.runtime.sleep(0.5)
         return False
 
+    def _click_label(self, labels: Sequence[str], *, post_delay: float) -> bool:
+        """Click a phone label. OCR may merge neighbouring English labels into one line
+        ("Emporium Starsea Call Event Center Fo"), so click at the label's share of the box, not its centre."""
+        hits = self.runtime.ocr()
+        for label in labels:
+            for hit in hits:
+                idx = hit.text.find(label)
+                if idx < 0:
+                    continue
+                x, y, w, h = hit.box
+                span = max(1, len(hit.text))
+                cx = x + int(w * (idx + len(label) / 2) / span)
+                return self.runtime.click(cx, y + h // 2, post_delay=post_delay)
+        return False
+
     def open_phone_app(
         self,
         app_id: str,
@@ -271,16 +289,15 @@ class GameUI:
             raise ValueError(f"未知手机应用标识：{app_id}")
         # Check if already on HUD shortcut before opening phone (some apps have direct HUD icons).
         if not self.is_phone_open():
-            if self.runtime.click_text(labels, post_delay=post_delay) is not None:
+            if self._click_label(labels, post_delay=post_delay):
                 return True
             if not self.open_phone():
                 return False
-        hit = self.runtime.click_text(labels, post_delay=post_delay)
-        if hit is not None:
+        if self._click_label(labels, post_delay=post_delay):
             return True
         # Phone desktop may have a second page; try one horizontal swipe.
         self.runtime.swipe(960, 360, 320, 360, duration_ms=350, end_hold_ms=0, post_delay=0.6)
-        return self.runtime.click_text(labels, post_delay=post_delay) is not None
+        return self._click_label(labels, post_delay=post_delay)
 
     def close_page(self, steps: int = 1) -> None:
         for _ in range(max(1, steps)):
