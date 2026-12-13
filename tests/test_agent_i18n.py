@@ -21,14 +21,11 @@ KEY_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
 LOG_ARGS = {"log": 0, "notify": 0, "print": 0, "write_message": 0, "diagnostic": 1}
 # Files that still pass Chinese literals straight to a log call (path relative to agent/).
 UNMIGRATED: frozenset[str] = frozenset({
-    "action/auto_recovery.py",
     "action/bazaar_bridge_fishing.py",
     "action/claim_tasks.py",
     "action/coastal_fishing.py",
     "action/cooking.py",
-    "action/daily_tasks.py",
     "action/fishing.py",
-    "action/shop_bulk_buy.py",
     "action/tree_chopping.py",
     "action/tree_chopping_line_route.py",
     "claim_assist.py",
@@ -207,9 +204,10 @@ class SourceTests(unittest.TestCase):
                 self.assertEqual(passed, {name for name, _, _ in _fields(catalog[key.value])}, where)
 
     def test_every_catalog_key_is_used(self):
-        used = {call.args[0].value for _, call in _tr_calls()
-                if isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)}
-        self.assertEqual(sorted(set(_catalog("zh_cn")) - used), [], "unused catalog keys")
+        # Keys may also sit in lookup tables (for example item names), so any string constant counts.
+        constants = {node.value for _, tree in _agent_trees() for node in ast.walk(tree)
+                     if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        self.assertEqual(sorted(set(_catalog("zh_cn")) - constants), [], "unused catalog keys")
 
 
 if __name__ == "__main__":

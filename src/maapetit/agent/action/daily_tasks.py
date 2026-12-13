@@ -18,6 +18,7 @@ from maapetit.agent.daily.modules import DEFAULT_MODULE_ORDER, MODULE_REGISTRY
 from maapetit.agent.daily.runtime import Executors
 from maapetit.agent.diagnostics import save_image
 from maapetit.agent.file_io import write_json
+from maapetit.agent.i18n import tr
 from maapetit.agent.registration import agent_action
 from maapetit.agent.telemetry import emit_event, record_task_metrics
 from maapetit.paths import app_root
@@ -48,16 +49,16 @@ class DailyRoutineAction(CustomAction):
         day_key = server_day_key()
         reset_at = next_daily_reset().strftime("%m-%d %H:%M")
 
-        runtime.log(f"开始执行《星布谷地》日常一条龙（游戏日 {day_key}，下次 06:00 刷新：{reset_at}）……")
+        runtime.log(tr("daily.started", day_key=day_key, reset_at=reset_at))
         if not modules:
-            runtime.log("未勾选任何日常子模块，已结束。")
+            runtime.log(tr("daily.no_modules"))
             return True
 
         if check_main_ui:
             if runtime.ui.ensure_main_hud():
-                runtime.log("已确认游戏处于主界面 HUD。")
+                runtime.log(tr("daily.hud_ok"))
             else:
-                runtime.log("未完全匹配主界面关键词，继续按 OCR 模式执行已勾选模块。")
+                runtime.log(tr("daily.hud_unsure"))
 
         done_count = 0
         skipped_count = 0
@@ -67,11 +68,11 @@ class DailyRoutineAction(CustomAction):
         try:
             for module_id in modules:
                 if runtime.stopped:
-                    runtime.log("检测到停止请求，日常一条龙提前结束。")
+                    runtime.log(tr("daily.stop_requested"))
                     return False
                 label, runner = MODULE_REGISTRY[module_id]
                 if skip_completed and is_module_completed_today(module_id, day_key):
-                    runtime.log(f"【{label}】今日（{day_key} 06:00 后）已完成，自动跳过。")
+                    runtime.log(tr("daily.already_done", label=label, day_key=day_key))
                     skipped_count += 1
                     module_statuses[module_id] = "skipped"
                     continue
@@ -79,7 +80,7 @@ class DailyRoutineAction(CustomAction):
                     result = runner(runtime, params)
                 except Exception as error:
                     runtime.diagnostic(f"daily_{module_id}", str(error))
-                    runtime.log(f"【{label}】执行异常：{error}，将继续下一项。")
+                    runtime.log(tr("daily.module_error", label=label, error=error))
                     record_module_result(module_id, "failed", str(error), day_key=day_key)
                     warn_count += 1
                     module_statuses[module_id] = "failed"
@@ -93,7 +94,7 @@ class DailyRoutineAction(CustomAction):
                     skipped_count += 1
                 else:
                     warn_count += 1
-                runtime.log(f"【{result.label}】{result.summary}")
+                runtime.log(tr("daily.module_result", label=result.label, summary=result.summary))
         finally:
             record_task_metrics(done=done_count, skipped=skipped_count, warn=warn_count, total=len(modules))
             if module_statuses:
@@ -108,7 +109,7 @@ class DailyRoutineAction(CustomAction):
                 )
 
         runtime.log(
-            f"《星布谷地》日常一条龙结束：完成 {done_count} 项，跳过 {skipped_count} 项，待校准/异常 {warn_count} 项。"
+            tr("daily.finished", done_count=done_count, skipped_count=skipped_count, warn_count=warn_count)
         )
         return True
 
@@ -122,15 +123,15 @@ class DailyModuleAction(CustomAction):
         params = parse_custom_param(argv.custom_action_param)
         module_id = str(params.get("module") or "")
         if module_id not in MODULE_REGISTRY:
-            runtime.log(f"未知的日常子模块：{module_id}")
+            runtime.log(tr("daily.unknown_module", module_id=module_id))
             return False
         label, runner = MODULE_REGISTRY[module_id]
         day_key = server_day_key()
-        runtime.log(f"开始单独执行日常模块：【{label}】（游戏日 {day_key}）……")
+        runtime.log(tr("daily.single_started", label=label, day_key=day_key))
         result = runner(runtime, params)
         if result.status == "done":
             record_module_result(module_id, "done", result.summary, day_key=day_key)
-        runtime.log(f"【{result.label}】{result.summary}")
+        runtime.log(tr("daily.module_result", label=result.label, summary=result.summary))
         return result.status in {"done", "skipped"}
 
 
@@ -189,11 +190,11 @@ class InspectUIAction(CustomAction):
                 ],
             }
             write_json(json_path, payload)
-            saved_note = f"，已导出校准包：debug/calibration/{img_path.name} + {json_path.name}"
+            saved_note = tr("daily.saved_note", image=img_path.name, data=json_path.name)
 
-        sample = " | ".join(hit.text for hit in hits[:20]) if hits else "（无识别文本）"
+        sample = " | ".join(hit.text for hit in hits[:20]) if hits else tr("daily.no_text")
         runtime.log(
-            f"画面自检完成：{w}×{h}，主界面={hud}，手机={phone}，OCR 命中 {len(hits)} 条{saved_note}。"
+            tr("daily.selfcheck", w=w, h=h, hud=hud, phone=phone, len=len(hits), saved_note=saved_note)
         )
-        runtime.log(f"OCR 采样文本：{sample}", detail=True)
+        runtime.log(tr("daily.ocr_sample", sample=sample), detail=True)
         return True

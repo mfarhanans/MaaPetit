@@ -13,6 +13,7 @@ from maa.custom_action import CustomAction
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.cooking_vision import CookingVision
 from maapetit.agent.daily.runtime import RESOURCE, Runtime
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import F32Array, Frame
 from maapetit.agent.network_recovery import (
     NetworkFatal,
@@ -30,6 +31,12 @@ ITEM_CN_NAME = {
     "meat": "肉",
     "egg": "蛋",
     "milk": "奶",
+}
+# Display names of the purchasable items in the log (catalog keys, see agent.i18n).
+ITEM_LABEL_KEY = {
+    "meat": "shop.item_meat",
+    "egg": "shop.item_egg",
+    "milk": "shop.item_milk",
 }
 ITEM_EXACT_NAMES: dict[str, frozenset[str]] = {
     "meat": frozenset(("肉", "meat")),
@@ -960,7 +967,7 @@ def run_shop_bulk_buy(
     """Execute the bulk grocery purchase state machine on `runtime`."""
     vision = vision or ShopBulkBuyVision()
     if not vision.ready:
-        runtime.log("缺少商店批量购买食材模板（resource/image/exploration/shop_*_icon.png），任务无法启动。")
+        runtime.log(tr("shop.missing_templates"))
         return ShopBulkBuyResult(False, 0, 0, {}, stop_reason="missing_templates")
 
     cooking_vision = cooking_vision if cooking_vision is not None else vision.get_cooking_vision()
@@ -969,12 +976,12 @@ def run_shop_bulk_buy(
 
     selected_items, loops = _parse_shop_params(params or {})
     if not selected_items:
-        runtime.log("未勾选任何要购买的食材（肉 / 蛋 / 奶），商店批量购买安全结束。")
+        runtime.log(tr("shop.nothing_selected"))
         return ShopBulkBuyResult(True, loops, 0, {}, stop_reason="no_items_selected")
 
     completed_counts: dict[str, int] = {k: 0 for k in selected_items}
-    items_cn = "、".join(ITEM_CN_NAME[k] for k in selected_items)
-    runtime.log(f"商店批量购买食材已启动：将依次购买【{items_cn}】，每种循环 {loops} 次（单次拉满 10 份）。")
+    items = tr("shop.list_separator").join(tr(ITEM_LABEL_KEY[k]) for k in selected_items)
+    runtime.log(tr("shop.started", items=items, loops=loops))
 
     def _check_network(curr_frame: Frame, *, recover_to_shop: bool = False) -> tuple[bool, Frame, str]:
         if network_guard is None:
@@ -1004,19 +1011,19 @@ def run_shop_bulk_buy(
     frame = runtime.capture()
     net_ok, frame, net_reason = _check_network(frame, recover_to_shop=True)
     if not net_ok:
-        runtime.log("商店批量购买前检测到网络异常或已退回主世界，任务已安全停止。")
+        runtime.log(tr("shop.network_lost"))
         return ShopBulkBuyResult(False, loops, 0, completed_counts, stop_reason=net_reason)
 
     for _ in range(3):
         if runtime.stopped:
             return ShopBulkBuyResult(False, loops, 0, completed_counts, stop_reason="manual_stop")
         if vision.is_reward_overlay(frame, cooking_vision=cooking_vision, runtime=runtime):
-            runtime.log("检测到残留「获得物品」结算画面，先点击关闭。", detail=True)
+            runtime.log(tr("shop.stale_reward"), detail=True)
             runtime.click(SAFE_DISMISS_XY[0], SAFE_DISMISS_XY[1], post_delay=0.50)
             frame = runtime.capture()
             continue
         if _cancel_if_safe(runtime, vision, frame):
-            runtime.log("检测到残留弹窗，已点击「取消」回到商店。", detail=True)
+            runtime.log(tr("shop.stale_dialog"), detail=True)
             frame = runtime.capture()
             continue
         break
@@ -1025,9 +1032,9 @@ def run_shop_bulk_buy(
     tab_ok, frame, tab_reason = _ensure_grocery_tab_active(runtime, vision, frame, allow_switch=True)
     if not tab_ok:
         if tab_reason == "wrong_shop_tab":
-            runtime.log("当前不在「杂货小物」商店页签且未能切换成功，为防误买其他页签商品已停止任务。")
+            runtime.log(tr("shop.wrong_tab"))
         else:
-            runtime.log("未检测到杂货商店界面，请先在游戏内打开商店「杂货小物」页面后再运行。")
+            runtime.log(tr("shop.shop_not_found"))
         return ShopBulkBuyResult(False, loops, 0, completed_counts, stop_reason=tab_reason or "shop_not_found")
 
     abort_reason = ""
@@ -1036,11 +1043,11 @@ def run_shop_bulk_buy(
     for item_key in selected_items:
         if runtime.stopped or abort_reason:
             break
-        item_name = ITEM_CN_NAME[item_key]
+        item_name = tr(ITEM_LABEL_KEY[item_key])
 
         # Reset list scroll back to top before searching for the next item so top items are never missed
         if scroll_offset > 0:
-            runtime.log(f"切换目标【{item_name}】前先将商品列表滚回顶部。", detail=True)
+            runtime.log(tr("shop.scroll_top", item_name=item_name), detail=True)
             runtime.scroll(640, 380, dy=240 * scroll_offset, steps=3 * scroll_offset, post_delay=0.45)
             scroll_offset = 0
 
@@ -1060,7 +1067,7 @@ def run_shop_bulk_buy(
             card = vision.find_item_card(frame, item_key)
             if card is None and not scrolled_down_once:
                 scrolled_down_once = True
-                runtime.log(f"当前视野未找到「{item_name}」商品卡片，向下滚动一次查找。", detail=True)
+                runtime.log(tr("shop.scroll_down", item_name=item_name), detail=True)
                 runtime.scroll(640, 380, dy=-240, steps=3, post_delay=0.45)
                 scroll_offset += 1
                 frame = runtime.capture()
@@ -1069,17 +1076,17 @@ def run_shop_bulk_buy(
             if card is None and not scrolled_top_once:
                 scrolled_top_once = True
                 up_steps = max(2, scroll_offset or 2)
-                runtime.log(f"向下未找到「{item_name}」，尝试滚回列表顶部复查。", detail=True)
+                runtime.log(tr("shop.scroll_recheck", item_name=item_name), detail=True)
                 runtime.scroll(640, 380, dy=240 * up_steps, steps=3 * up_steps, post_delay=0.45)
                 scroll_offset = 0
                 frame = runtime.capture()
                 card = vision.find_item_card(frame, item_key)
 
             if card is None:
-                runtime.log(f"未在商店页面识别到「{item_name}」商品卡片，跳过该项。")
+                runtime.log(tr("shop.card_not_found", item_name=item_name))
                 break
             if card.sold_out:
-                runtime.log(f"检测到「{item_name}」已售罄，跳过该项。")
+                runtime.log(tr("shop.sold_out", item_name=item_name))
                 break
 
             # Open purchase modal
@@ -1104,7 +1111,7 @@ def run_shop_bulk_buy(
                     if unexpected_cancel is not None and unexpected_cancel[0] >= 0:
                         runtime.click(unexpected_cancel[0], unexpected_cancel[1], post_delay=0.35)
                     abort_reason = "forbidden_modal"
-                    runtime.log(f"点击「{item_name}」后出现非预期的兑换/充值或提醒弹窗，已中止购买。")
+                    runtime.log(tr("shop.unexpected_modal", item_name=item_name))
                     break
                 now_m = task_time.monotonic()
                 if not retried_open and (modal_deadline - now_m) <= 1.6:
@@ -1118,7 +1125,7 @@ def run_shop_bulk_buy(
                 break
             if modal is None or modal_frame is None:
                 abort_reason = "modal_open_timeout"
-                runtime.log(f"点击「{item_name}」后未弹出有效的购买窗口（第 {round_idx}/{loops} 次），安全停止。")
+                runtime.log(tr("shop.no_purchase_modal", item_name=item_name, round_idx=round_idx, loops=loops))
                 break
 
             # Mandatory per-round check: icon preview + header title + exact item name + Buy label + no forbidden terms
@@ -1127,8 +1134,13 @@ def run_shop_bulk_buy(
                 runtime.click(modal.cancel_xy[0], modal.cancel_xy[1], post_delay=0.40)
                 abort_reason = "forbidden_modal" if valid_reason == "forbidden_modal_keyword" else "modal_verify_failed"
                 runtime.log(
-                    f"第 {round_idx}/{loops} 轮弹窗安全校验未通过（{valid_reason}，目标「{item_name}」），"
-                    "为防误买已取消弹窗并中止任务。"
+                    tr(
+                        "shop.modal_check_failed",
+                        round_idx=round_idx,
+                        loops=loops,
+                        valid_reason=valid_reason,
+                        item_name=item_name,
+                    )
                 )
                 break
 
@@ -1169,14 +1181,14 @@ def run_shop_bulk_buy(
             if not slider_ok or post_modal is None:
                 _cancel_if_safe(runtime, vision, slider_frame)
                 abort_reason = "slider_not_max"
-                runtime.log(f"购买「{item_name}」第 {round_idx}/{loops} 轮未能确认数量滑块已拉满，为防异常购买已取消并停止。")
+                runtime.log(tr("shop.slider_not_max", item_name=item_name, round_idx=round_idx, loops=loops))
                 break
 
             # Re-verify preview icon on post-slider frame right before clicking Buy
             if not vision.match_modal_preview(slider_frame, post_modal, item_key):
                 runtime.click(post_modal.cancel_xy[0], post_modal.cancel_xy[1], post_delay=0.40)
                 abort_reason = "modal_verify_failed"
-                runtime.log(f"拉满滑块后复核「{item_name}」预览图异常，已取消弹窗并中止。")
+                runtime.log(tr("shop.preview_mismatch", item_name=item_name))
                 break
 
             # Click Buy EXACTLY ONCE per round (never double-click on slow network) and wait for confirmed reward
@@ -1222,10 +1234,10 @@ def run_shop_bulk_buy(
                 runtime.sleep(0.18)
 
             if abort_reason == "insufficient_or_rejected":
-                runtime.log(f"购买「{item_name}」第 {round_idx}/{loops} 轮未能成交（可能金币不足、限购或触发提示框），已安全中止。")
+                runtime.log(tr("shop.not_completed", item_name=item_name, round_idx=round_idx, loops=loops))
                 break
             if abort_reason == "reward_not_confirmed":
-                runtime.log(f"购买「{item_name}」第 {round_idx}/{loops} 轮弹窗消失但未检测到「获得物品」结算确认，未计入成交并已停止。")
+                runtime.log(tr("shop.reward_not_confirmed", item_name=item_name, round_idx=round_idx, loops=loops))
                 break
             if abort_reason or not saw_reward:
                 if not abort_reason and runtime.stopped:
@@ -1252,25 +1264,25 @@ def run_shop_bulk_buy(
 
             if not dismissed_clean and not runtime.stopped:
                 abort_reason = "reward_dismiss_timeout"
-                runtime.log(f"购买「{item_name}」第 {round_idx}/{loops} 轮关闭「获得物品」结算画面超时，已停止。")
+                runtime.log(tr("shop.reward_dismiss_timeout", item_name=item_name, round_idx=round_idx, loops=loops))
                 break
 
             if round_idx % 5 == 0 or round_idx == loops:
-                runtime.log(f"【{item_name}】已购买 {round_idx}/{loops} 次。")
+                runtime.log(tr("shop.progress", item_name=item_name, round_idx=round_idx, loops=loops))
 
     total_deals = sum(completed_counts.values())
-    parts = [f"{ITEM_CN_NAME[k]} ×{completed_counts[k]} 次" for k in selected_items]
-    summary = "、".join(parts)
+    parts = [tr("shop.summary_part", item=tr(ITEM_LABEL_KEY[k]), count=completed_counts[k]) for k in selected_items]
+    summary = tr("shop.list_separator").join(parts)
     if runtime.stopped and not abort_reason:
         abort_reason = "manual_stop"
     if abort_reason:
         if abort_reason == "manual_stop":
-            runtime.log(f"商店批量购买已手动停止：{summary}（共成交 {total_deals} 次）。")
+            runtime.log(tr("shop.stopped_manually", summary=summary, total_deals=total_deals))
         else:
-            runtime.log(f"商店批量购买异常中止（{abort_reason}）：{summary}（共成交 {total_deals} 次）。")
+            runtime.log(tr("shop.aborted", abort_reason=abort_reason, summary=summary, total_deals=total_deals))
         return ShopBulkBuyResult(False, loops, total_deals, completed_counts, stop_reason=abort_reason)
 
-    runtime.log(f"商店批量购买完成：{summary}（共成交 {total_deals} 次）。")
+    runtime.log(tr("shop.done", summary=summary, total_deals=total_deals))
     return ShopBulkBuyResult(True, loops, total_deals, completed_counts, stop_reason="")
 
 
