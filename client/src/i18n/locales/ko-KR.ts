@@ -2605,5 +2605,19 @@ export default {
   confirm: {
     closeTabTitle: '인스턴스 닫기',
     closeTabMessage: '"{{name}}" 인스턴스를 닫을까요? 닫은 뒤에도 \'최근 닫은 항목\'에서 복원할 수 있습니다.',
+    closeTabsMessage: '선택한 인스턴스 {{count}}개를 닫을까요? 닫은 뒤에도 \'최근 닫은 항목\'에서 복원할 수 있습니다.',
+  },
+  workspace: {
+    doubleClick: '더블클릭',
+    paneQueue: '대기열',
+    paneConfig: '설정',
+    noInstances: '아직 인스턴스가 없습니다',
+    noInstancesHint: '빈 인스턴스를 만들어 작업을 자유롭게 구성하거나, 아래 내장 프리셋으로 바로 시작하세요',
+    presetHint: '만든 뒤에도 언제든 작업을 추가/삭제하고 옵션을 수정할 수 있습니다',
+    taskCount: '{{count}}개',
+    selectedRunsInOrder: '{{selected}}/{{total}} 선택됨 · 순서대로 실행',
+    completedProgress: '완료 {{completed}}/{{total}}',
+    resizeQueueHint: '드래그하여 대기열 너비 조정, 더블클릭하면 초기화',
+    importNew: '설정 가져와서 만들기',
   },
 };

@@ -2591,5 +2591,19 @@ export default {
   confirm: {
     closeTabTitle: '关闭自动流',
     closeTabMessage: '确定要关闭「{{name}}」吗？关闭后可在「最近关闭」中恢复。',
+    closeTabsMessage: '确定要关闭选中的 {{count}} 个自动流吗？关闭后可在「最近关闭」中恢复。',
+  },
+  workspace: {
+    doubleClick: '双击',
+    paneQueue: '队列',
+    paneConfig: '配置',
+    noInstances: '还没有自动流',
+    noInstancesHint: '新建一个空白自动流自由编排任务，或从下方内置预设一键开始',
+    presetHint: '新建后可随时增删任务与修改参数',
+    taskCount: '{{count}} 项',
+    selectedRunsInOrder: '{{selected}}/{{total}} 已选 · 按顺序执行',
+    completedProgress: '已完成 {{completed}}/{{total}}',
+    resizeQueueHint: '拖拽调整队列宽度，双击复位',
+    importNew: '导入配置新建',
   },
 };

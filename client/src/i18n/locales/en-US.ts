@@ -2658,5 +2658,19 @@ export default {
   confirm: {
     closeTabTitle: 'Close Instance',
     closeTabMessage: 'Close "{{name}}"? You can restore it later from "Recently closed".',
+    closeTabsMessage: 'Close the {{count}} selected instance(s)? You can restore them later from "Recently closed".',
+  },
+  workspace: {
+    doubleClick: 'Double-click',
+    paneQueue: 'Queue',
+    paneConfig: 'Options',
+    noInstances: 'No instances yet',
+    noInstancesHint: 'Create a blank instance and arrange tasks yourself, or start from a built-in preset below',
+    presetHint: 'You can add or remove tasks and edit options at any time',
+    taskCount: '{{count}} task(s)',
+    selectedRunsInOrder: '{{selected}}/{{total}} selected · runs in order',
+    completedProgress: 'Completed {{completed}}/{{total}}',
+    resizeQueueHint: 'Drag to resize the queue, double-click to reset',
+    importNew: 'New from imported config',
   },
 };

@@ -2575,5 +2575,19 @@ export default {
   confirm: {
     closeTabTitle: '關閉實例',
     closeTabMessage: '確定要關閉「{{name}}」嗎？關閉後可在「最近關閉」中還原。',
+    closeTabsMessage: '確定要關閉選中的 {{count}} 個實例嗎？關閉後可在「最近關閉」中還原。',
+  },
+  workspace: {
+    doubleClick: '雙擊',
+    paneQueue: '佇列',
+    paneConfig: '設定',
+    noInstances: '還沒有實例',
+    noInstancesHint: '新建一個空白實例自由編排任務，或從下方內建預設一鍵開始',
+    presetHint: '新建後可隨時增刪任務與修改參數',
+    taskCount: '{{count}} 項',
+    selectedRunsInOrder: '{{selected}}/{{total}} 已選 · 依序執行',
+    completedProgress: '已完成 {{completed}}/{{total}}',
+    resizeQueueHint: '拖曳調整佇列寬度，雙擊重設',
+    importNew: '匯入設定新建',
   },
 };

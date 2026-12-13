@@ -2619,5 +2619,19 @@ export default {
   confirm: {
     closeTabTitle: 'インスタンスを閉じる',
     closeTabMessage: '「{{name}}」を閉じますか？閉じた後は「最近閉じたもの」から復元できます。',
+    closeTabsMessage: '選択した {{count}} 件のインスタンスを閉じますか？閉じた後は「最近閉じたもの」から復元できます。',
+  },
+  workspace: {
+    doubleClick: 'ダブルクリック',
+    paneQueue: 'キュー',
+    paneConfig: '設定',
+    noInstances: 'インスタンスがありません',
+    noInstancesHint: '空のインスタンスを作成してタスクを自由に編成するか、下の内蔵プリセットからすぐに始めましょう',
+    presetHint: '作成後はいつでもタスクの追加・削除やパラメータの変更ができます',
+    taskCount: '{{count}} 件',
+    selectedRunsInOrder: '{{selected}}/{{total}} 選択済み · 順番に実行',
+    completedProgress: '完了 {{completed}}/{{total}}',
+    resizeQueueHint: 'ドラッグでキューの幅を調整、ダブルクリックでリセット',
+    importNew: '設定をインポートして作成',
   },
 };
