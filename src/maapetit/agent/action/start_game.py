@@ -40,14 +40,33 @@ PHONE_APPS_ROI = (90, 140, 410, 440)
 CENTER_DIALOG_ROI = (320, 180, 640, 380)
 LOGIN_TOAST_ROI = (380, 70, 520, 140)
 POPUP_DISMISS_ROI = (380, 520, 520, 170)
+HUD_TOOL_TAB_ROI = (1175, 570, 90, 60)
 
-MAIN_HUD_KEYWORDS = ("活动中心", "星海唤舟", "星湾", "络米足迹", "背包", "街市导览")
-PHONE_APP_KEYWORDS = ("奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地")
-START_KEYWORDS = ("开始游戏",)
-ENTER_KEYWORDS = ("进入游戏", "点击进入")
-RESTART_KEYWORDS = ("重新启动", "重启游戏", "需要重启", "请重启")
-UPDATE_KEYWORDS = ("发现新版本", "资源更新", "需要更新", "下载更新", "更新资源")
-CONFIRM_KEYWORDS = ("确认", "确定", "立即更新", "开始下载", "重启")
+# English client strings follow the Chinese ones; every lookup below is case-insensitive.
+MAIN_HUD_KEYWORDS = (
+    "活动中心", "星海唤舟", "星湾", "络米足迹", "背包", "街市导览",
+    "Event Center", "Starsea Call", "Starcove", "Footprints", "Backpack",
+)
+PHONE_APP_KEYWORDS = (
+    "奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地",
+    "Emporium", "Starsea Call", "Footprints", "Omnidex", "StarDash", "MiniCorner",
+)
+START_KEYWORDS = ("开始游戏", "Start Game")
+ENTER_KEYWORDS = ("进入游戏", "点击进入", "Enter Game", "Tap to Enter", "Click to Enter")
+RESTART_KEYWORDS = (
+    "重新启动", "重启游戏", "需要重启", "请重启",
+    "Restart Required", "Restart the Game", "Please Restart", "Relaunch",
+)
+UPDATE_KEYWORDS = (
+    "发现新版本", "资源更新", "需要更新", "下载更新", "更新资源",
+    "New Version", "Update Available", "Resource Update", "Update Required", "Download Update",
+)
+CONFIRM_KEYWORDS = (
+    "确认", "确定", "立即更新", "开始下载", "重启",
+    "Confirm", "Update Now", "Start Download", "Restart",
+)
+LOGIN_MODAL_KEYWORDS = ("验证码", "密码登录", "扫码登录", "Verification Code", "Password", "QR Code")
+LOGIN_TOAST_KEYWORDS = ("欢迎进入游戏", "Welcome")
 CONTINUE_KEYWORDS = (
     "点击任意处领取奖励",
     "点击任意位置领取奖励",
@@ -63,15 +82,22 @@ CONTINUE_KEYWORDS = (
     "点击任意处继续",
     "点击继续",
     "跳过",
+    "Tap anywhere to claim",
+    "Tap anywhere to continue",
+    "Tap to continue",
+    "Skip",
 )
 
 
 def _is_in_game_ready(runtime: Runtime, frame: Frame) -> bool:
-    if runtime.find_text(MAIN_HUD_KEYWORDS, roi=TOP_RIGHT_HUD_ROI, frame=frame) is not None:
+    # Language-independent cue first: the tool tab at the bottom right of the main HUD.
+    if runtime.find_template("fishing/tool_tab.png", roi=HUD_TOOL_TAB_ROI, threshold=0.75, frame=frame) is not None:
         return True
-    if runtime.find_text("显示鼠标", roi=BOTTOM_LEFT_HUD_ROI, frame=frame) is not None:
+    if runtime.find_text(MAIN_HUD_KEYWORDS, roi=TOP_RIGHT_HUD_ROI, frame=frame, ignore_case=True) is not None:
         return True
-    if runtime.find_text(PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame) is not None:
+    if runtime.find_text(("显示鼠标", "Show Cursor"), roi=BOTTOM_LEFT_HUD_ROI, frame=frame, ignore_case=True) is not None:
+        return True
+    if runtime.find_text(PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame, ignore_case=True) is not None:
         return True
     return False
 
@@ -187,7 +213,7 @@ class StartGameAction(CustomAction):
                 now = time.monotonic()
 
                 # 2. Title screen step 1: `• 开始游戏 •`
-                start_hit = runtime.find_text(START_KEYWORDS, roi=TITLE_BTN_ROI, frame=frame)
+                start_hit = runtime.find_text(START_KEYWORDS, roi=TITLE_BTN_ROI, frame=frame, ignore_case=True)
                 if start_hit is not None:
                     if now - last_action_at >= 2.2:
                         if not clicked_start:
@@ -200,7 +226,7 @@ class StartGameAction(CustomAction):
                     continue
 
                 # 3. Title screen step 2: `• 进入游戏 •`
-                enter_hit = runtime.find_text(ENTER_KEYWORDS, roi=TITLE_BTN_ROI, frame=frame)
+                enter_hit = runtime.find_text(ENTER_KEYWORDS, roi=TITLE_BTN_ROI, frame=frame, ignore_case=True)
                 if enter_hit is not None:
                     if now - last_action_at >= 2.2:
                         if not clicked_enter:
@@ -213,8 +239,8 @@ class StartGameAction(CustomAction):
                     continue
 
                 # 4. In-game hot-update / restart confirmation dialogs.
-                if runtime.find_text(RESTART_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame) is not None:
-                    btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame)
+                if runtime.find_text(RESTART_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True) is not None:
+                    btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True)
                     if btn is not None and now - last_action_at >= 2.0:
                         if allow_restart:
                             if not _is_hwnd_alive(runtime):
@@ -242,9 +268,9 @@ class StartGameAction(CustomAction):
                                 else:
                                     if (
                                         _is_hwnd_alive(runtime)
-                                        and runtime.find_text(RESTART_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=check_frame) is not None
+                                        and runtime.find_text(RESTART_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=check_frame, ignore_case=True) is not None
                                     ):
-                                        retry_btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=check_frame) or btn
+                                        retry_btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=check_frame, ignore_case=True) or btn
                                         rx, ry, rw, rh = retry_btn.box
                                         runtime.controller.post_click(
                                             *viewport.to_capture(rx + rw // 2, ry + rh // 2)
@@ -259,8 +285,8 @@ class StartGameAction(CustomAction):
                     time.sleep(1.0)
                     continue
 
-                if runtime.find_text(UPDATE_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame) is not None:
-                    btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame)
+                if runtime.find_text(UPDATE_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True) is not None:
+                    btn = runtime.find_text(CONFIRM_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True)
                     if btn is not None and now - last_action_at >= 3.0:
                         runtime.log("检测到游戏内资源更新提示，已点击确认更新。")
                         runtime.click_box(btn.box, post_delay=1.5)
@@ -294,7 +320,7 @@ class StartGameAction(CustomAction):
 
                 # 5. Post-entry continue/skip overlays (only after clicking 进入游戏).
                 if clicked_enter:
-                    cont = runtime.find_text(CONTINUE_KEYWORDS, roi=POPUP_DISMISS_ROI, frame=frame)
+                    cont = runtime.find_text(CONTINUE_KEYWORDS, roi=POPUP_DISMISS_ROI, frame=frame, ignore_case=True)
                     if cont is not None and now - last_action_at >= 1.2:
                         runtime.click_box(cont.box, post_delay=0.8)
                         last_action_at = time.monotonic()
@@ -303,8 +329,8 @@ class StartGameAction(CustomAction):
                 # 6. Manual login modal guard (do not click blindly on password/SMS screens).
                 if (
                     not login_hint_logged
-                    and runtime.find_text(("验证码", "密码登录", "扫码登录"), roi=CENTER_DIALOG_ROI, frame=frame) is not None
-                    and runtime.find_text("欢迎进入游戏", roi=LOGIN_TOAST_ROI, frame=frame) is None
+                    and runtime.find_text(LOGIN_MODAL_KEYWORDS, roi=CENTER_DIALOG_ROI, frame=frame, ignore_case=True) is not None
+                    and runtime.find_text(LOGIN_TOAST_KEYWORDS, roi=LOGIN_TOAST_ROI, frame=frame, ignore_case=True) is None
                 ):
                     login_hint_logged = True
                     runtime.log("检测到账号登录弹窗，请手动完成登录后程序将继续自动进入游戏。")
