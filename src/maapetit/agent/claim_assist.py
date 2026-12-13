@@ -23,7 +23,7 @@ from maapetit.agent.img_types import Frame
 
 # Calibrated 1280x720 ROIs for 足迹手册 (Loomi Footprints).
 FOOTPRINTS_HEADER_ROI = (30, 15, 260, 75)
-FOOTPRINTS_HEADER_KEYWORDS = ("足迹手册", "络米足迹", "常驻")
+FOOTPRINTS_HEADER_KEYWORDS = ("足迹手册", "络米足迹", "常驻", "Footprints", "Permanent")
 FOOTPRINTS_TOP_TABS_ROI = (25, 10, 425, 68)
 FOOTPRINTS_DAILY_TAB_BADGE_ROI = (260, 0, 220, 68)
 FOOTPRINTS_DAILY_HINT_ROI = (20, 175, 920, 115)
@@ -82,7 +82,7 @@ ENCYCLOPEDIA_SCROLL_POST_DELAY = 0.25
 ENCYCLOPEDIA_MAX_SCROLL_STEPS = 16
 ENCYCLOPEDIA_RETURN_PT = (1222, 40)
 ENCYCLOPEDIA_CATEGORY_HEADER_ROI = (70, 15, 220, 75)
-ENCYCLOPEDIA_CATEGORY_KEYWORDS = ("生物", "植物", "杂物", "家具", "服饰", "菜肴")
+ENCYCLOPEDIA_CATEGORY_KEYWORDS = ("生物", "植物", "杂物", "家具", "服饰", "菜肴", "Creatures", "Plants", "Misc", "Furniture", "Outfits", "Dishes")
 # New-record tally splash ("有XX条新的万象记录" / "其中包含XX条稀有记录") & settlement confirm pill ("确认").
 ENCYCLOPEDIA_SETTLE_CONFIRM_ROI = (860, 610, 360, 100)
 ENCYCLOPEDIA_SETTLE_TEXT_ROI = (260, 180, 760, 260)
@@ -95,8 +95,16 @@ ENCYCLOPEDIA_SETTLE_CARD_ROI = (500, 350, 380, 260)
 ENCYCLOPEDIA_SETTLE_CARD_KEYWORDS = ("总计收藏值", "下一个")
 
 # Shared reward overlay detection.
-REWARD_POPUP_PROMPT_KEYWORDS = ("点击屏幕继续", "点击空白处继续", "点击任意位置继续", "点击继续")
-REWARD_POPUP_TITLE_KEYWORDS = ("获得物品", "恭喜获得")
+REWARD_POPUP_PROMPT_KEYWORDS = (
+    "点击屏幕继续",
+    "点击空白处继续",
+    "点击任意位置继续",
+    "点击继续",
+    "to continue",
+    "To Continue",
+    "To continue",
+)
+REWARD_POPUP_TITLE_KEYWORDS = ("获得物品", "恭喜获得", "Items Obtained", "Congratulations", "Obtained")
 REWARD_POPUP_PROMPT_ROI = (420, 560, 440, 150)
 REWARD_POPUP_TITLE_ROI = (480, 110, 320, 95)
 
@@ -1108,7 +1116,9 @@ def _claim_footprints_current_page(
             break
 
         # 1. Claim all visible golden 领取 cards first.
-        hit = driver.find_text("领取", roi=FOOTPRINTS_CARDS_ROI, frame=frame, exact=True)
+        hit = driver.find_text("领取", roi=FOOTPRINTS_CARDS_ROI, frame=frame, exact=True) or driver.find_text(
+            "Claim", roi=FOOTPRINTS_CARDS_ROI, frame=frame, exact=True
+        )
         if hit is not None:
             driver.click_box(hit.box, 0.75)
             _dismiss_reward_popup(driver, FOOTPRINTS_HEADER_KEYWORDS, FOOTPRINTS_HEADER_ROI)
@@ -1219,10 +1229,14 @@ def claim_footprints_current_page(
     )
 
 
+def _is_collection_value_text(text: str) -> bool:
+    return "收藏值" in text or "collection value" in text.casefold()
+
+
 def _encyclopedia_header_text(runtime: ClaimOCRRuntime, frame: Frame | None) -> str | None:
     if frame is None:
         return None
-    hit = runtime.find_text("万象收藏", roi=ENCYCLOPEDIA_HEADER_ROI, frame=frame)
+    hit = runtime.find_text(("万象收藏", "Omnidex"), roi=ENCYCLOPEDIA_HEADER_ROI, frame=frame)
     if hit is None:
         return None
     return hit.text
@@ -1231,13 +1245,13 @@ def _encyclopedia_header_text(runtime: ClaimOCRRuntime, frame: Frame | None) -> 
 def is_encyclopedia_main_header(runtime: ClaimOCRRuntime, frame: Frame | None) -> bool:
     """Return True only on the 万象收藏 main desk header (never on the 万象收藏值 sub-page)."""
     text = _encyclopedia_header_text(runtime, frame)
-    return text is not None and "收藏值" not in text
+    return text is not None and not _is_collection_value_text(text)
 
 
 def is_encyclopedia_value_header(runtime: ClaimOCRRuntime, frame: Frame | None) -> bool:
     """Return True on the 万象收藏值 milestone sub-page header."""
     text = _encyclopedia_header_text(runtime, frame)
-    return text is not None and "收藏值" in text
+    return text is not None and _is_collection_value_text(text)
 
 
 def _frame_animating(prev: Frame | None, curr: Frame) -> bool:
@@ -1472,13 +1486,13 @@ def _claim_encyclopedia_collection_value_page(
         if frame is None:
             break
         header_text = _encyclopedia_header_text(driver.runtime, frame)
-        if header_text is not None and "收藏值" not in header_text:
+        if header_text is not None and not _is_collection_value_text(header_text):
             break
         if has_reward_popup(driver.runtime, frame):
             _dismiss_encyclopedia_reward(driver)
             prev_frame = None
             continue
-        in_value_hdr = header_text is not None and "收藏值" in header_text
+        in_value_hdr = header_text is not None and _is_collection_value_text(header_text)
         if not in_value_hdr:
             confirm_hit = _find_encyclopedia_settle_confirm(driver.runtime, frame)
             if confirm_hit is not None:
@@ -1517,7 +1531,7 @@ def _claim_encyclopedia_collection_value_page(
         claim_roi = (100, 90, max(100, fw - 200), max(100, fh - 120))
         badge_roi = (80, 90, max(100, fw - 160), max(100, fh - 120))
         hit = driver.find_text(
-            ("一键领取", "全部领取", "领取全部", "领取奖励", "领取"),
+            ("一键领取", "全部领取", "领取全部", "领取奖励", "领取", "Claim All", "Claim Rewards", "Claim"),
             roi=claim_roi,
             frame=frame,
             exact=True,
@@ -1613,7 +1627,7 @@ def _claim_encyclopedia_content_badge(driver: _ClaimDriver, badge_pt: tuple[int,
     if post_frame is None:
         return
     claim_btn = driver.find_text(
-        ("一键领取", "领取奖励", "领取"),
+        ("一键领取", "领取奖励", "领取", "Claim All", "Claim Rewards", "Claim"),
         roi=(100, 90, 1080, 600),
         frame=post_frame,
         exact=True,
@@ -1646,7 +1660,7 @@ def _claim_encyclopedia_group_gift(
     if post_frame is None:
         return "noop"
     claim_btn = driver.find_text(
-        ("一键领取", "领取奖励", "领取"),
+        ("一键领取", "领取奖励", "领取", "Claim All", "Claim Rewards", "Claim"),
         roi=(100, 90, 1080, 600),
         frame=post_frame,
         exact=True,
