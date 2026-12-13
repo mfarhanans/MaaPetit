@@ -6,6 +6,7 @@ import type {
   FishingSessionEntry,
   FishingStatsResponse,
 } from '@/components/FishingReportPanel';
+import i18n from '@/i18n';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import { creatures } from '@/utils/handbookCreatures';
 import {
@@ -15,6 +16,7 @@ import {
   type FishRarity,
 } from '@/utils/fishRarity';
 import { reconcileStaleRunningDays } from '@/utils/fishingSessionStatus';
+import { uiLocale } from '@/utils/uiLocale';
 
 /** 估算系数：参考图鉴基础/最高售价的 0.8 折算实际平均售价 */
 export const ESTIMATED_PRICE_FACTOR = 0.8;
@@ -137,26 +139,24 @@ export interface FishingOverlayViewModel {
   lastCatch: OverlayLastCatchInfo | null;
 }
 
-const WEEKDAY_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
-
-const MODE_SHORT_LABELS: Record<FishingMode, string> = {
-  coastal: '海岸',
-  bazaar_bridge: '街市',
-  spot: '定点',
-  assist: '常驻',
+const MODE_SHORT_LABELS: Record<FishingMode, () => string> = {
+  coastal: () => i18n.t('fishOverlay.mode.coastal'),
+  bazaar_bridge: () => i18n.t('fishOverlay.mode.bazaar_bridge'),
+  spot: () => i18n.t('fishOverlay.mode.spot'),
+  assist: () => i18n.t('fishOverlay.mode.assist'),
 };
 
 function formatDateBadge(dayKey: string): string {
   const parts = dayKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
-    return `${dayKey} · 06:00起`;
+    return i18n.t('fishOverlay.dateBadgeDay', { day: dayKey });
   }
   const [y, m, d] = parts;
   const dt = new Date(Date.UTC(y, m - 1, d));
   const mm = String(m).padStart(2, '0');
   const dd = String(d).padStart(2, '0');
-  const wk = WEEKDAY_ZH[dt.getUTCDay()] ?? '';
-  return `${mm}-${dd} ${wk} · 06:00起`;
+  const wk = new Intl.DateTimeFormat(uiLocale(), { weekday: 'short', timeZone: 'UTC' }).format(dt);
+  return i18n.t('fishOverlay.dateBadge', { date: `${mm}-${dd}`, weekday: wk });
 }
 
 function formatCompactDuration(seconds: number): string {
@@ -167,9 +167,9 @@ function formatCompactDuration(seconds: number): string {
     return `${hours}:${String(mins).padStart(2, '0')}`;
   }
   if (mins > 0) {
-    return `${mins}分`;
+    return i18n.t('fishOverlay.durationMins', { count: mins });
   }
-  return `${safe}秒`;
+  return i18n.t('fishOverlay.durationSecs', { count: safe });
 }
 
 function gameDayHourOrder(hour: number): number {
@@ -296,7 +296,7 @@ function resolveLastCatch(dayDoc?: FishingDayDoc): OverlayLastCatchInfo | null {
     }
   }
   if (latest?.time) {
-    const name = latest.name?.trim() || '未知鱼种';
+    const name = latest.name?.trim() || i18n.t('fishOverlay.unknownFish');
     return {
       timeLabel: formatClockTime(latest.time),
       name,
@@ -320,7 +320,7 @@ function resolveLastCatch(dayDoc?: FishingDayDoc): OverlayLastCatchInfo | null {
     return null;
   }
   const fishEntries = Object.entries(latestSession.fish ?? {}).sort((a, b) => b[1] - a[1]);
-  const fallbackName = fishEntries[0]?.[0] ?? '最新渔获';
+  const fallbackName = fishEntries[0]?.[0] ?? i18n.t('fishOverlay.latestCatch');
   const stamp = latestSession.updated_at || latestSession.ended_at || latestSession.started_at;
   return {
     timeLabel: formatClockTime(stamp),
@@ -512,7 +512,7 @@ export function buildFishingOverlayViewModel(
     totalCasts,
     avgCastsPerSession,
     primaryMode: primary.mode,
-    primaryModeLabel: MODE_SHORT_LABELS[primary.mode],
+    primaryModeLabel: MODE_SHORT_LABELS[primary.mode](),
     primaryModeCatches: primary.catches,
     primaryModeDurationLabel: formatCompactDuration(primary.durationSecs),
     primaryModeCph,

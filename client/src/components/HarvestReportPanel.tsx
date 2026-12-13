@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import {
   calcCatchesPerHour,
@@ -19,6 +21,7 @@ import {
   type FishingProfitSettings,
 } from '@/utils/fishingProfit';
 import { reconcileStaleRunningDays } from '@/utils/fishingSessionStatus';
+import { uiLocale } from '@/utils/uiLocale';
 import {
   countHarvestMapByRarity,
   estimateHarvestProfit,
@@ -49,9 +52,10 @@ function monthDaysList(monthKey: string): string[] {
 function formatDayHeading(dayKey: string): string {
   const [y, m, d] = dayKey.split('-').map(Number);
   if (!y || !m || !d) return dayKey;
-  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const names = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  return `${y} 年 ${m} 月 ${d} 日（${names[wd]}）`;
+  const weekday = new Intl.DateTimeFormat(uiLocale(), { weekday: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
+  return i18n.t('harvest.dayHeading', { year: y, month: m, day: d, weekday });
 }
 
 function dayRarityCounts(
@@ -99,6 +103,7 @@ export function HarvestReportPanel({
   profitSettings,
   onChangeProfitSettings,
 }: HarvestReportPanelProps) {
+  const { t } = useTranslation();
   const todayKey = petitServerDayKey();
   const meta = HARVEST_KIND_META[kind];
   const daysMap = useMemo(() => reconcileStaleRunningDays(ledger?.days), [ledger?.days]);
@@ -292,7 +297,7 @@ export function HarvestReportPanel({
   if (error) {
     return (
       <div className="rounded-[8px] border border-error/30 bg-error/10 p-4 text-sm text-error">
-        读取{meta.reportLabel}失败：{error}
+        {t('harvest.loadFailed', { label: meta.reportLabel, error })}
       </div>
     );
   }
@@ -305,7 +310,7 @@ export function HarvestReportPanel({
         {canOpenAssist && onNavigateAssist && (
           <div className="pt-1">
             <button type="button" onClick={onNavigateAssist} className="mp-btn mp-btn-sm mp-btn-primary">
-              打开常驻辅助
+              {t('fishStats.openResidentAssist')}
             </button>
           </div>
         )}
@@ -318,67 +323,67 @@ export function HarvestReportPanel({
       {/* 4 张当日核心 KPI 卡 */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-text-muted">当日{meta.shortLabel}收获</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.dayHarvest', { kind: meta.shortLabel })}</span>
           <div className="text-xl sm:text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{dayCatches.toLocaleString('zh-CN')}</span>
             <span className="text-[13px] font-medium text-text-secondary">{meta.unit}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted tabular-nums">
             <span className="font-semibold text-[#b45309] dark:text-amber-300">
-              金色 {dayRarity.gold}
+              {t('fishStats.qualityGold', { value: dayRarity.gold })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#7c3aed] dark:text-purple-300">
-              紫色 {dayRarity.purple}
+              {t('fishStats.qualityPurple', { value: dayRarity.purple })}
             </span>
             <span>·</span>
             <span className="font-semibold text-[#c026d3] dark:text-fuchsia-300">
-              焕彩 {dayRadiant}
+              {t('fishStats.qualityRadiant', { value: dayRadiant })}
             </span>
             {dayNew > 0 && (
               <>
                 <span>·</span>
-                <span>新图鉴 {dayNew}</span>
+                <span>{t('fishStats.newEntries', { count: dayNew })}</span>
               </>
             )}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-text-muted">当日物种种类</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.daySpecies')}</span>
           <div className="text-xl sm:text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{daySpeciesRows.length}</span>
-            <span className="text-[13px] font-medium text-text-secondary">种</span>
+            <span className="text-[13px] font-medium text-text-secondary">{t('fishStats.unitSpecies')}</span>
           </div>
           <div className="text-xs text-text-muted tabular-nums">
-            本月活跃 {monthStats.activeDays} 天 · 累计 {monthStats.catches.toLocaleString('zh-CN')} {meta.unit}
+            {t('harvest.monthActive', { days: monthStats.activeDays, value: monthStats.catches.toLocaleString('zh-CN'), unit: meta.unit })}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-text-muted">当日记录时长与效率</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.dayDuration')}</span>
           <div className="text-lg sm:text-2xl font-bold leading-6 sm:leading-7 tabular-nums text-text-primary">
             {formatDuration(dayDuration)}
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {dayCph > 0
-              ? `折算 ${dayCph} ${meta.unit}/时 · ${sessions.length} 场`
-              : `${sessions.length} 场常驻记录`}
+              ? t('harvest.dayRate', { cph: dayCph, unit: meta.unit, count: sessions.length })
+              : t('harvest.daySessions', { count: sessions.length })}
           </div>
         </div>
 
         <div className="mp-card p-3 sm:p-4 flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-text-muted">当日预估收益</span>
+          <span className="text-xs font-medium text-text-muted">{t('harvest.dayRevenue')}</span>
           <div className="text-xl sm:text-2xl font-bold leading-7 tabular-nums text-text-primary flex items-baseline gap-1">
             <span>{dayProfit.pricedCount > 0 ? `≈ ${formatDough(dayProfit.directWeighted)}` : '—'}</span>
             {dayProfit.pricedCount > 0 && (
-              <span className="text-[13px] font-medium text-text-secondary">碎钱</span>
+              <span className="text-[13px] font-medium text-text-secondary">{t('profitCard.coins')}</span>
             )}
           </div>
           <div className="text-xs text-text-muted tabular-nums">
             {dayProfit.pricedCount > 0
-              ? `1★ ${formatDough(dayProfit.directMin)} ~ 3★ ${formatDough(dayProfit.directMax)}`
-              : '当日暂无可估价物种'}
+              ? t('harvest.priceRange', { min: formatDough(dayProfit.directMin), max: formatDough(dayProfit.directMax) })
+              : t('harvest.dayNoPriced')}
           </div>
         </div>
       </div>
@@ -409,20 +414,22 @@ export function HarvestReportPanel({
             <div className="mp-card-head flex-wrap">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="mp-card-title">{formatDayHeading(selectedDay)}</h2>
-                {selectedDay === todayKey && <span className="mp-pill mp-pill-accent">今日</span>}
+                {selectedDay === todayKey && <span className="mp-pill mp-pill-accent">{t('harvest.todayBadge')}</span>}
               </div>
               {activeDayDoc?.last_catch?.name && (
                 <span className="text-xs text-text-muted tabular-nums">
-                  最新：{activeDayDoc.last_catch.name}
-                  {activeDayDoc.last_catch.radiant ? '【焕彩】' : ''} ·{' '}
-                  {formatDateTime(activeDayDoc.last_catch.time)}
+                  {t('harvest.lastCatch', {
+                    name: activeDayDoc.last_catch.name,
+                    badge: activeDayDoc.last_catch.radiant ? t('harvest.radiantTag') : '',
+                    time: formatDateTime(activeDayDoc.last_catch.time),
+                  })}
                 </span>
               )}
             </div>
 
             {daySpeciesRows.length === 0 ? (
               <div className="p-6 text-center text-xs text-text-muted">
-                该游戏日暂无{meta.shortLabel}记录，点击日历上有数字的日期可回看历史记录。
+                {t('harvest.dayEmpty', { kind: meta.shortLabel })}
               </div>
             ) : (
               <div className="p-4 flex flex-wrap gap-2">
@@ -433,7 +440,15 @@ export function HarvestReportPanel({
                     : null;
                   const title =
                     priceInfo && unitWeighted !== null
-                      ? `${row.name} · 约 ${formatUnitDough(unitWeighted)} 碎钱/${meta.unit}（1★${priceInfo.sellPrices[0]} / 2★${priceInfo.sellPrices[1]} / 3★${priceInfo.sellPrices[2]}）· 小计 ≈ ${formatDough(unitWeighted * row.count)} 碎钱`
+                      ? t('harvest.speciesRowTitle', {
+                          name: row.name,
+                          unit: formatUnitDough(unitWeighted),
+                          unitName: meta.unit,
+                          p1: priceInfo.sellPrices[0],
+                          p2: priceInfo.sellPrices[1],
+                          p3: priceInfo.sellPrices[2],
+                          total: formatDough(unitWeighted * row.count),
+                        })
                       : `${row.name} × ${row.count}`;
                   const pillTone =
                     row.rarity === 'gold'
@@ -463,8 +478,8 @@ export function HarvestReportPanel({
             {hourlyRows.length > 0 && (
               <div className="px-4 pb-4 pt-2 border-t border-border">
                 <div className="mb-2 flex items-center justify-between text-xs text-text-muted">
-                  <span>06:00 起分时段收获</span>
-                  <span className="tabular-nums">{hourlyRows.length} 个活跃时段</span>
+                  <span>{t('harvest.hourlyTitle')}</span>
+                  <span className="tabular-nums">{t('harvest.hourlyActive', { count: hourlyRows.length })}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4">
                   {hourlyRows.map((item) => {
@@ -498,16 +513,20 @@ export function HarvestReportPanel({
           {/* 收益估算卡 */}
           <HarvestProfitCard
             kind={kind}
-            title={profitScope === 'day' ? `当日${meta.shortLabel}收益估算` : `本月${meta.shortLabel}收益估算`}
+            title={
+              profitScope === 'day'
+                ? t('harvest.profitDay', { kind: meta.shortLabel })
+                : t('harvest.profitMonth', { kind: meta.shortLabel })
+            }
             headerAside={
               <Segmented
-                label="收益范围"
+                label={t('harvest.profitScope')}
                 value={profitScope}
                 onChange={setProfitScope}
                 options={
                   [
-                    ['day', '当日'],
-                    ['month', '本月'],
+                    ['day', t('fishStats.periodDay')],
+                    ['month', t('fishStats.periodMonth')],
                   ] as const
                 }
               />

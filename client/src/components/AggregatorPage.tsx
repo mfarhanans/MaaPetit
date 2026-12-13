@@ -210,7 +210,7 @@ export default function AggregatorPage() {
           </span>
           {(feed.error || response?.stale) && (
             <button type="button" disabled={feed.loading || cooldown > 0} onClick={() => void feed.load(true)} className="mp-btn mp-btn-sm shrink-0">
-              重试同步
+              {t('aggregator.retrySync')}
             </button>
           )}
         </div>
@@ -224,7 +224,7 @@ export default function AggregatorPage() {
               <p role="alert" className="text-[13px] text-text-muted max-w-md">{t(getAggregatorErrorKey(feed.error))}</p>
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" className="mp-btn mp-btn-sm mp-btn-primary" disabled={feed.loading || cooldown > 0} onClick={() => void feed.load(true)}>
-                  重试同步
+                  {t('aggregator.retrySync')}
                 </button>
               </div>
             </section>

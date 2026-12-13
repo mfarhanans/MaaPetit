@@ -14,6 +14,7 @@ import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import { openPath, openUrl } from '@tauri-apps/plugin-opener';
 import * as semver from 'semver';
 
+import i18n from '@/i18n';
 import { backupConfigBeforeUpdate } from './configService';
 import { downloadWithProxy } from './proxyService';
 
@@ -1198,7 +1199,7 @@ async function installUpdatePackage(options: InstallUpdateOptions): Promise<bool
       if (changesJson.maapetit_patch === 1) {
         await invoke('apply_project_patch', { extractDir, targetDir, newVersion });
       } else if (/\.patch\.zip$/i.test(zipPath)) {
-        throw new Error('增量包缺少版本和文件校验信息');
+        throw new Error(i18n.t('errors.patchMissingChecksums'));
       } else {
         await invoke('apply_incremental_update', {
           extractDir, targetDir, deletedFiles: changesJson.deleted,
@@ -1206,7 +1207,7 @@ async function installUpdatePackage(options: InstallUpdateOptions): Promise<bool
         });
       }
     } else {
-      if (isIncremental) throw new Error('增量包缺少 changes.json');
+      if (isIncremental) throw new Error(i18n.t('errors.patchMissingChangesJson'));
       // 全量更新
       log.info('全量更新');
       onProgress?.('applying', 'full');
@@ -1269,7 +1270,7 @@ async function installUpdatePackage(options: InstallUpdateOptions): Promise<bool
         url: full.url, savePath: fullPath, totalSize: full.size,
         proxySettings: state.proxySettings,
       });
-      if (!result.success) throw new Error('完整更新包下载失败，请重新检查更新');
+      if (!result.success) throw new Error(i18n.t('errors.fullPackageDownloadFailed'));
       state.setDownloadSavePath(result.actualSavePath);
       if (state.updateInfo) state.setUpdateInfo({
         ...state.updateInfo, updateType: 'full', fileSize: full.size,
@@ -1306,7 +1307,7 @@ async function installUpdatePackage(options: InstallUpdateOptions): Promise<bool
 
       // 抛出特殊错误，告知用户可以使用兜底文件夹
       throw new FallbackUpdateError(
-        `更新失败，但已将新版本文件解压到 ${fallbackDir}，您可以临时使用该文件夹中的程序`,
+        i18n.t('errors.updateFallbackExtracted', { dir: fallbackDir }),
         fallbackDir,
       );
     } catch (fallbackError) {

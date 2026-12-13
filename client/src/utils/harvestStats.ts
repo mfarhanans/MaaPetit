@@ -6,6 +6,7 @@
  * - `terrestrial`（96 种昆虫，含 1/2/3 星回收价与品质档）
  */
 
+import i18n from '@/i18n';
 import type { FishingHourlyBucket, FishingStatsAccount } from '@/components/FishingReportPanel';
 import { type FishRarity } from './fishRarity';
 import {
@@ -130,27 +131,38 @@ export interface HarvestKindMeta {
   clearLabel: string;
 }
 
+function harvestKindMeta(kind: HarvestKind): HarvestKindMeta {
+  const text = (field: string) => i18n.t(`fishStats.kind.${kind}.${field}`);
+  // Getters keep the labels in step with the active UI language.
+  return {
+    kind,
+    get reportLabel() {
+      return text('reportLabel');
+    },
+    get shortLabel() {
+      return text('shortLabel');
+    },
+    get unit() {
+      return text('unit');
+    },
+    get speciesLabel() {
+      return text('speciesLabel');
+    },
+    get emptyTitle() {
+      return text('emptyTitle');
+    },
+    get emptyHint() {
+      return text('emptyHint');
+    },
+    get clearLabel() {
+      return text('clearLabel');
+    },
+  };
+}
+
 export const HARVEST_KIND_META: Record<HarvestKind, HarvestKindMeta> = {
-  shore: {
-    kind: 'shore',
-    reportLabel: '赶海报告',
-    shortLabel: '赶海',
-    unit: '只',
-    speciesLabel: '赶海生物',
-    emptyTitle: '暂无赶海统计记录',
-    emptyHint: '开启常驻辅助并勾选「常驻收获统计」后，无论自动赶海还是手动捕捉，都会自动记录每日战报、紫金与焕彩产出。',
-    clearLabel: '赶海统计',
-  },
-  insect: {
-    kind: 'insect',
-    reportLabel: '捕虫报告',
-    shortLabel: '捕虫',
-    unit: '只',
-    speciesLabel: '昆虫种类',
-    emptyTitle: '暂无捕虫统计记录',
-    emptyHint: '开启常驻辅助并勾选「常驻收获统计」后，无论自动捕虫还是手动挥网捕捉，都会自动记录每日战报、紫金与焕彩产出。',
-    clearLabel: '捕虫统计',
-  },
+  shore: harvestKindMeta('shore'),
+  insect: harvestKindMeta('insect'),
 };
 
 const COASTAL_PRICE_BY_NAME = new Map<string, MaterialPriceEntry>(

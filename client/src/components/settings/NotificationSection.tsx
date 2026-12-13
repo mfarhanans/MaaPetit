@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { ChevronDown, ChevronUp, Plus, QrCode, Send } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -46,15 +47,15 @@ function isChannelConfigured(config: ExternalNotificationConfig): boolean {
   return Boolean(config.url?.trim());
 }
 
-function summarizeChannel(config: ExternalNotificationConfig): string {
+function summarizeChannel(config: ExternalNotificationConfig, t: TFunction): string {
   if (config.type === 'qqBot') {
     if (config.appId && config.userOpenid) {
       return `AppID ${config.appId} · OpenID …${config.userOpenid.slice(-6)}`;
     }
-    return '点击下方「扫码绑定」后生成临时二维码，绑定成功后自动折叠为摘要行';
+    return t('notification.qqBindSummary');
   }
   const url = config.url?.trim();
-  if (!url) return '尚未填写推送地址，请展开配置';
+  if (!url) return t('notification.noUrlHint');
   return url.length > 64 ? `${url.slice(0, 60)}…` : url;
 }
 
@@ -433,16 +434,16 @@ export function NotificationSection() {
       {/* 渠道列表头（方案 B） */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-text-primary">
-          推送渠道（{configs.length}）
+          {t('notification.channelsTitle', { count: configs.length })}
         </h3>
         <div className="flex items-center gap-2">
           <button type="button" onClick={handleAdd} className="mp-btn mp-btn-sm">
             <Plus className="w-3.5 h-3.5" />
-            <span>添加{t('notification.channelCustomWebhook')}</span>
+            <span>{t('notification.addChannel', { channel: t('notification.channelCustomWebhook') })}</span>
           </button>
           <button type="button" onClick={handleAddQq} className="mp-btn mp-btn-sm">
             <Plus className="w-3.5 h-3.5" />
-            <span>添加{t('notification.channelQqBot')}</span>
+            <span>{t('notification.addChannel', { channel: t('notification.channelQqBot') })}</span>
           </button>
         </div>
       </div>
@@ -465,16 +466,16 @@ export function NotificationSection() {
               ? bindState.phase === 'scanned'
                 ? t('notification.qqBindScanned')
                 : bindState.phase === 'waiting'
-                  ? '等待扫码绑定'
+                  ? t('notification.qqStateWaiting')
                   : bindState.phase === 'expired'
-                    ? '二维码已过期'
-                    : '绑定失败'
+                    ? t('notification.qqStateExpired')
+                    : t('notification.qqStateFailed')
               : configured
-                ? '已就绪'
-                : '未绑定'
+                ? t('notification.stateReady')
+                : t('notification.stateUnbound')
             : configured
-              ? '已就绪'
-              : '未配置';
+              ? t('notification.stateReady')
+              : t('notification.stateUnconfigured');
         const statusTone = configured && !bindState ? 'ok' : 'warn';
 
         return (
@@ -508,8 +509,8 @@ export function NotificationSection() {
                     )}
                   >
                     {bindState
-                      ? '扫码绑定成功后自动回填凭据并折叠为摘要行'
-                      : summarizeChannel(config)}
+                      ? t('notification.qqBindAutoFill')
+                      : summarizeChannel(config, t)}
                   </div>
                 </div>
               </div>
@@ -543,7 +544,7 @@ export function NotificationSection() {
                   onClick={() => toggleChannelExpanded(config)}
                   className="mp-btn mp-btn-sm mp-btn-ghost"
                 >
-                  <span>{expanded ? '收起' : '展开编辑'}</span>
+                  <span>{expanded ? t('notification.collapse') : t('notification.expandEdit')}</span>
                   {expanded ? (
                     <ChevronUp className="w-3.5 h-3.5" />
                   ) : (
@@ -638,7 +639,7 @@ export function NotificationSection() {
                       {!bindState && (
                         <>
                           <p className="text-xs leading-5 text-text-secondary">
-                            {t('notification.qqBindHint')}
+                            {t('notification.qqBindSummary')}
                           </p>
                           {bound ? (
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -692,7 +693,7 @@ export function NotificationSection() {
                                     : t('notification.qqBindWaiting')}
                                 </div>
                                 <p className="text-xs leading-5 text-text-secondary">
-                                  {t('notification.qqBindHint')}
+                                  {t('notification.qqBindSummary')}
                                 </p>
                                 {bindState.qrUrl && (
                                   <button
@@ -796,7 +797,7 @@ export function NotificationSection() {
             <span>{t('notification.lastSend')}</span>
             <HelpTip
               alwaysVisible
-              content="仅记录本次启动期间的最近一次推送或测试结果，未发送时隐藏、重启软件后自动清空"
+              content={t('notification.resultHint')}
             />
           </div>
           <div className="mp-card px-4 py-3 text-xs space-y-1">

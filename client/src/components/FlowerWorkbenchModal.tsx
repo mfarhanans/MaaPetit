@@ -829,7 +829,7 @@ export function FlowerWorkbenchModal({
             </div>
             <div className="mp-page-header-right">
               <HandbookProgressPill
-                label="花色收集"
+                label={t('handbook.flowerPill')}
                 current={owned.size}
                 total={totalCatalogColors}
               />
@@ -925,7 +925,7 @@ export function FlowerWorkbenchModal({
                 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
                   <HandbookSearch
                     value={query}
-                    placeholder="搜索花色或拼音（如 hryj）"
+                    placeholder={t('handbook.flowerSearch')}
                     onChange={(value) => {
                       setQuery(value);
                       const match = filteredFamilies.find(({ id }) =>
@@ -942,7 +942,7 @@ export function FlowerWorkbenchModal({
                       if (match && value.trim()) handleSelectFamily(match.id);
                     }}
                   />
-                  <div className="mp-segmented" role="group" aria-label="花系分类">
+                  <div className="mp-segmented" role="group" aria-label={t('handbook.flowerCategory')}>
                     {FLOWER_CATEGORIES.map((cat) => (
                       <button
                         key={cat.id}
@@ -1092,8 +1092,8 @@ export function FlowerWorkbenchModal({
                       const genText =
                         generation === 0
                           ? t('flowerWorkbench.genBase')
-                          : `${generation} 代杂交`;
-                      const priceText = info?.price ? ` · ${info.price} 碎钱` : '';
+                          : t('handbook.generationN', { n: generation });
+                      const priceText = info?.price ? ` · ${t('handbook.priceCoins', { price: info.price })}` : '';
                       const isColorOwned = owned.has(flowerKey(selectedFamily, color));
 
                       return (
@@ -1162,15 +1162,15 @@ export function FlowerWorkbenchModal({
                                   onClick={() => handleSimulateRecipe(recipe)}
                                   className="relative z-10 mp-btn mp-btn-sm !h-6 !px-2 text-xs shrink-0"
                                 >
-                                  带入模拟
+                                  {t('handbook.flowerBringIn')}
                                 </button>
                               </>
                             ) : (
                               <>
                                 <span className="text-text-muted truncate">
-                                  {source ?? '初始获取'}
+                                  {source ?? t('handbook.flowerInitial')}
                                 </span>
-                                <span className="mp-pill neutral shrink-0">基础亲本</span>
+                                <span className="mp-pill neutral shrink-0">{t('handbook.flowerBaseParent')}</span>
                               </>
                             )}
                           </div>

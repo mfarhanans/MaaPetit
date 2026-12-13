@@ -363,7 +363,7 @@ export function LogsPanel({
           role="separator"
           aria-orientation="horizontal"
           aria-label={t('logs.title')}
-          title="拖拽调整日志高度，双击复位"
+          title={t('logs.resizeHint')}
           onPointerDown={onResizeDrawerPointerDown}
           onDoubleClick={onResetDrawerHeight}
           className="mp-resize-h"

@@ -378,7 +378,7 @@ export function DebugOverlayApp() {
       return patrol.recovery;
     }
     if (shadow?.retreat_reason) {
-      return `回退: ${shadow.retreat_reason}`;
+      return t('debugOverlay.retreat', { reason: shadow.retreat_reason });
     }
     return telemetry.detail || modeText;
   }, [telemetry, reel, reelBadge.label, timerProgress, patrol?.recovery, shadow?.retreat_reason, modeText, t]);
@@ -547,7 +547,7 @@ export function DebugOverlayApp() {
               <div className="flex items-center gap-2 text-[10px] font-mono text-slate-400 shrink-0">
                 {fishing && (
                   <span>
-                    #{fishing.cast_no ?? 0} / {fishing.catches ?? 0}条
+                    {t('debugOverlay.castCatches', { cast: fishing.cast_no ?? 0, catches: fishing.catches ?? 0 })}
                   </span>
                 )}
                 {udpPort && <span>UDP:{udpPort}</span>}
@@ -628,11 +628,11 @@ export function DebugOverlayApp() {
                 {reelBadge.label}
               </div>
               <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-mono text-slate-300">
-                <span>红线:{reel?.red_pauses ?? 0}</span>
-                <span>线锁:{reel?.line_locked ? '已锁' : '全区'}</span>
+                <span>{t('debugOverlay.redLine', { value: reel?.red_pauses ?? 0 })}</span>
+                <span>{t('debugOverlay.lineLock', { value: reel?.line_locked ? t('debugOverlay.lineLocked') : t('debugOverlay.lineFullRange') })}</span>
                 {reel?.hdr_guard && <span className="text-amber-300">HDR</span>}
                 {typeof reel?.bg_ignored === 'number' && reel.bg_ignored > 0 && (
-                  <span>屏蔽:{reel.bg_ignored}</span>
+                  <span>{t('debugOverlay.masked', { value: reel.bg_ignored })}</span>
                 )}
               </div>
             </div>
@@ -650,7 +650,7 @@ export function DebugOverlayApp() {
               <div className="flex items-center justify-between text-[10px] text-slate-400">
                 <span>{t('debugOverlay.cardFishShadow')}</span>
                 <span className="font-mono text-slate-300">
-                  {shadow?.reticle_state ? `落点:${shadow.reticle_state}` : shadow?.is_gold ? '金影' : '--'}
+                  {shadow?.reticle_state ? t('debugOverlay.landing', { value: shadow.reticle_state }) : shadow?.is_gold ? t('debugOverlay.goldShadow') : '--'}
                 </span>
               </div>
               <div className="text-[11px] font-semibold text-slate-100 truncate">
@@ -658,12 +658,12 @@ export function DebugOverlayApp() {
               </div>
               <div className="text-[10px] font-mono text-slate-300 truncate">
                 {shadow?.retreat_reason
-                  ? `回退:${shadow.retreat_reason}${shadow.cooldown_s ? ` (${shadow.cooldown_s}s)` : ''}`
+                  ? `${t('debugOverlay.retreatShort', { reason: shadow.retreat_reason })}${shadow.cooldown_s ? ` (${shadow.cooldown_s}s)` : ''}`
                   : shadow?.x !== undefined && shadow?.y !== undefined
                     ? `(${shadow.x},${shadow.y})${shadow.dist_px ? ` · ${Math.round(shadow.dist_px)}px` : ''}`
                     : shadow?.cooldown_s
-                      ? `冷却 ${shadow.cooldown_s}s`
-                      : '扫描海面中'}
+                      ? t('debugOverlay.cooldown', { s: shadow.cooldown_s })
+                      : t('debugOverlay.scanningSea')}
               </div>
             </div>
 
@@ -678,16 +678,16 @@ export function DebugOverlayApp() {
               <div className="flex items-center justify-between text-[10px] text-slate-400">
                 <span>{t('debugOverlay.cardPatrol')}</span>
                 <span className="font-mono text-slate-300">
-                  {patrol?.sprinting ? '疾跑' : patrol ? '步行' : '--'}
+                  {patrol?.sprinting ? t('debugOverlay.sprint') : patrol ? t('debugOverlay.walk') : '--'}
                 </span>
               </div>
               <div className="text-[11px] font-semibold text-slate-100 truncate">
-                {patrol?.recovery || (patrol ? `正常沿岸 (${patrol.ocean_side === 'left' ? '左海' : '右海'})` : '未巡逻')}
+                {patrol?.recovery || (patrol ? t('debugOverlay.patrolNormal', { side: patrol.ocean_side === 'left' ? t('debugOverlay.seaLeft') : t('debugOverlay.seaRight') }) : t('debugOverlay.notPatrolling'))}
               </div>
               <div className="flex flex-wrap gap-x-2 text-[10px] font-mono text-slate-300">
-                <span>海:{patrol ? `${Math.round((patrol.ocean_ratio ?? 0) * 100)}%` : '--'}</span>
-                <span>卡路阶:{patrol?.stall_streak ?? 0}</span>
-                <span>停滞:{patrol?.stall_ticks ?? 0}/5</span>
+                <span>{t('debugOverlay.seaRatio', { value: patrol ? `${Math.round((patrol.ocean_ratio ?? 0) * 100)}%` : '--' })}</span>
+                <span>{t('debugOverlay.stallStreak', { value: patrol?.stall_streak ?? 0 })}</span>
+                <span>{t('debugOverlay.stallTicks', { value: `${patrol?.stall_ticks ?? 0}/5` })}</span>
               </div>
             </div>
 
@@ -704,18 +704,18 @@ export function DebugOverlayApp() {
               <div className="flex items-center justify-between text-[10px] text-slate-400">
                 <span>{t('debugOverlay.cardBite')}</span>
                 <span className="font-mono text-slate-300">
-                  {bite?.hit ? 'HIT' : bite?.fish_present === false ? '鱼影远离' : bite ? '监控中' : '--'}
+                  {bite?.hit ? 'HIT' : bite?.fish_present === false ? t('debugOverlay.biteShadowGone') : bite ? t('debugOverlay.biteMonitoring') : '--'}
                 </span>
               </div>
               <div className="text-[11px] font-semibold text-slate-100 truncate">
                 {bite?.hit
-                  ? `已咬钩 (cc=${(bite.cc_score ?? 0).toFixed(2)})`
+                  ? t('debugOverlay.hooked', { cc: (bite.cc_score ?? 0).toFixed(2) })
                   : bite
                     ? `${(bite.elapsed_s ?? 0).toFixed(1)}s / ${bite.timeout_s ?? '--'}s`
-                    : '待抛竿'}
+                    : t('debugOverlay.awaitCast')}
               </div>
               <div className="flex flex-wrap gap-x-2 text-[10px] font-mono text-slate-300">
-                <span>丢失:{bite?.miss_streak ?? 0}/3</span>
+                <span>{t('debugOverlay.missStreak', { value: `${bite?.miss_streak ?? 0}/3` })}</span>
                 <span>Tab:{bite?.tab_streak ?? 0}/3</span>
                 {bite?.sq_score !== undefined && <span>sq:{bite.sq_score.toFixed(2)}</span>}
               </div>

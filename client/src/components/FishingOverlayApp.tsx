@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -45,6 +46,7 @@ function formatOneDecimal(n: number): string {
 }
 
 function SpeciesRow({ item }: { item: OverlaySpeciesItem }) {
+  const { t } = useTranslation();
   const dotColor =
     item.rarity === 'gold'
       ? 'bg-amber-400'
@@ -59,7 +61,12 @@ function SpeciesRow({ item }: { item: OverlaySpeciesItem }) {
         ? 'text-purple-300'
         : 'text-slate-300/80';
 
-  const tierLabel = item.rarity === 'gold' ? '金' : item.rarity === 'purple' ? '紫' : '白';
+  const tierLabel =
+    item.rarity === 'gold'
+      ? t('fishOverlay.tierGold')
+      : item.rarity === 'purple'
+        ? t('fishOverlay.tierPurple')
+        : t('fishOverlay.tierNormal');
 
   return (
     <div className="flex items-center justify-between gap-2 py-[2px] text-[11px] leading-tight">
@@ -69,7 +76,9 @@ function SpeciesRow({ item }: { item: OverlaySpeciesItem }) {
         {item.radiantCount > 0 && (
           <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-fuchsia-500/25 px-1 py-[1px] text-[9px] font-semibold text-fuchsia-200">
             <Sparkles className="h-2.5 w-2.5" />
-            焕彩{item.radiantCount > 1 ? `×${item.radiantCount}` : ''}
+            {item.radiantCount > 1
+              ? t('fishOverlay.radiantBadgeCount', { count: item.radiantCount })
+              : t('fishOverlay.radiantBadge')}
           </span>
         )}
       </div>
@@ -85,6 +94,7 @@ function SpeciesRow({ item }: { item: OverlaySpeciesItem }) {
 }
 
 export function FishingOverlayApp() {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<OverlayBackendConfig>(DEFAULT_CONFIG);
   const [stats, setStats] = useState<FishingStatsResponse | null>(null);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
@@ -300,27 +310,27 @@ export function FishingOverlayApp() {
       <div
         ref={headerRef}
         onPointerDown={handleHeaderPointerDown}
-        title="单击抬头展开/收起，按住拖动位置"
+        title={t('fishOverlay.dragHint')}
         className="flex items-center justify-between gap-2 px-3 py-2 cursor-grab active:cursor-grabbing border-b border-white/10"
       >
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-400/15 text-emerald-300">
             <Fish className="h-3.5 w-3.5" />
           </div>
-          <span className="text-[12px] font-bold tracking-wide text-white shrink-0">钓鱼日报</span>
+          <span className="text-[12px] font-bold tracking-wide text-white shrink-0">{t('fishOverlay.title')}</span>
           {config.collapsed ? (
             <div className="flex items-center gap-1.5 text-[11px] tabular-nums text-slate-200 truncate">
-              <span className="font-bold text-white">{vm.totalCatches}条</span>
+              <span className="font-bold text-white">{t('fishOverlay.fishTotal', { count: vm.totalCatches })}</span>
               {vm.primaryModeCph > 0 && (
-                <span className="text-emerald-300">{formatOneDecimal(vm.primaryModeCph)}/时</span>
+                <span className="text-emerald-300">{t('fishOverlay.perHourShort', { value: formatOneDecimal(vm.primaryModeCph) })}</span>
               )}
               {(vm.rarityCounts.gold > 0 || vm.rarityCounts.purple > 0) && (
                 <span className="text-slate-300">
                   {vm.rarityCounts.gold > 0 && (
-                    <span className="text-amber-300 font-semibold mr-1">金{vm.rarityCounts.gold}</span>
+                    <span className="text-amber-300 font-semibold mr-1">{t('fishOverlay.goldShort', { count: vm.rarityCounts.gold })}</span>
                   )}
                   {vm.rarityCounts.purple > 0 && (
-                    <span className="text-purple-300 font-semibold">紫{vm.rarityCounts.purple}</span>
+                    <span className="text-purple-300 font-semibold">{t('fishOverlay.purpleShort', { count: vm.rarityCounts.purple })}</span>
                   )}
                 </span>
               )}
@@ -340,7 +350,7 @@ export function FishingOverlayApp() {
                 isLive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
               }`}
             />
-            {isLive ? '挂机中' : '已连接'}
+            {isLive ? t('fishOverlay.live') : t('fishOverlay.connected')}
           </span>
 
           <button
@@ -349,8 +359,8 @@ export function FishingOverlayApp() {
             onClick={toggleClickThroughLock}
             title={
               config.clickThroughLocked
-                ? '已锁定全窗穿透（按住 Alt 悬停抬头可解锁）'
-                : '智能穿透中（主体穿透，点击锁定全窗穿透）'
+                ? t('fishOverlay.lockedTitle')
+                : t('fishOverlay.unlockedTitle')
             }
             className={`flex h-5 w-5 items-center justify-center rounded transition-colors ${
               config.clickThroughLocked
@@ -369,7 +379,7 @@ export function FishingOverlayApp() {
             type="button"
             data-no-drag="true"
             onClick={toggleCollapsed}
-            title={config.collapsed ? '展开详情' : '收起为紧凑条'}
+            title={config.collapsed ? t('fishOverlay.expand') : t('fishOverlay.collapse')}
             className="flex h-5 w-5 items-center justify-center rounded text-slate-300/80 hover:bg-white/10 hover:text-white transition-colors"
           >
             {config.collapsed ? (
@@ -389,54 +399,56 @@ export function FishingOverlayApp() {
           {/* 核心 5 项 KPI */}
           <div className="grid grid-cols-5 gap-2 items-end">
             <div>
-              <div className="text-[10px] text-slate-400">实际总上鱼</div>
+              <div className="text-[10px] text-slate-400">{t('fishOverlay.kpiTotal')}</div>
               <div className="text-[24px] font-bold leading-none text-white tabular-nums mt-0.5">
                 {vm.totalCatches}
-                <span className="text-[12px] font-medium text-slate-300 ml-0.5">条</span>
+                <span className="text-[12px] font-medium text-slate-300 ml-0.5">{t('fishOverlay.unitFish')}</span>
               </div>
-              <div className="text-[10px] text-slate-400 mt-1 tabular-nums">{vm.sessionsCount} 场</div>
+              <div className="text-[10px] text-slate-400 mt-1 tabular-nums">{t('fishOverlay.sessionsCount', { count: vm.sessionsCount })}</div>
             </div>
 
             <div>
-              <div className="text-[10px] text-slate-400">收竿次数</div>
+              <div className="text-[10px] text-slate-400">{t('fishOverlay.kpiCasts')}</div>
               <div className="text-[18px] font-bold leading-none text-slate-100 tabular-nums mt-1">
                 {vm.totalCasts}
-                <span className="text-[10px] font-normal text-slate-400 ml-0.5">次</span>
+                <span className="text-[10px] font-normal text-slate-400 ml-0.5">{t('fishOverlay.unitTimes')}</span>
               </div>
               <div className="text-[10px] text-slate-400 mt-1 tabular-nums">
-                场均 {formatOneDecimal(vm.avgCastsPerSession)} 次
+                {t('fishOverlay.avgCasts', { value: formatOneDecimal(vm.avgCastsPerSession) })}
               </div>
             </div>
 
             <div>
-              <div className="text-[10px] text-slate-400">{vm.primaryModeLabel}效率</div>
+              <div className="text-[10px] text-slate-400">{t('fishOverlay.modeRate', { mode: vm.primaryModeLabel })}</div>
               <div className="text-[18px] font-bold leading-none text-emerald-300 tabular-nums mt-1">
                 {vm.primaryModeCph > 0 ? formatOneDecimal(vm.primaryModeCph) : '—'}
-                <span className="text-[10px] font-normal text-emerald-200/70 ml-0.5">条/时</span>
+                <span className="text-[10px] font-normal text-emerald-200/70 ml-0.5">{t('fishOverlay.unitPerHour')}</span>
               </div>
               <div className="text-[10px] text-slate-400 mt-1 truncate tabular-nums">
-                {vm.primaryModeLabel} {vm.primaryModeDurationLabel} · {vm.primaryModeCatches}条
+                {t('fishOverlay.modeSummary', { mode: vm.primaryModeLabel, duration: vm.primaryModeDurationLabel, count: vm.primaryModeCatches })}
               </div>
             </div>
 
             <div>
-              <div className="text-[10px] text-slate-400">上鱼率</div>
+              <div className="text-[10px] text-slate-400">{t('fishOverlay.catchRate')}</div>
               <div className="text-[18px] font-bold leading-none text-cyan-300 tabular-nums mt-1">
                 {vm.totalCasts > 0 ? `${formatOneDecimal(vm.catchRatePct)}%` : '—'}
               </div>
               <div className="text-[10px] text-slate-400 mt-1 tabular-nums">
-                跑鱼 {vm.escaped} · 超时 {vm.timeouts}
+                {t('fishStats.escapedTimeouts', { escaped: vm.escaped, timeouts: vm.timeouts })}
               </div>
             </div>
 
             <div>
-              <div className="text-[10px] text-slate-400">预估收益</div>
+              <div className="text-[10px] text-slate-400">{t('fishOverlay.kpiRevenue')}</div>
               <div className="text-[18px] font-bold leading-none text-amber-300 tabular-nums mt-1">
                 {vm.hasAnyPricedFish ? formatNumber(vm.estimatedRevenue) : '—'}
-                <span className="text-[10px] font-normal text-amber-200/75 ml-0.5">碎钱</span>
+                <span className="text-[10px] font-normal text-amber-200/75 ml-0.5">{t('fishOverlay.coins')}</span>
               </div>
               <div className="text-[10px] text-slate-400 mt-1 tabular-nums">
-                {vm.hasAnyPricedFish ? `平均 ${formatOneDecimal(vm.avgRevenuePerFish)}/条` : '待统计'}
+                {vm.hasAnyPricedFish
+                  ? t('fishOverlay.avgPerFish', { value: formatOneDecimal(vm.avgRevenuePerFish) })
+                  : t('fishOverlay.pending')}
               </div>
             </div>
           </div>
@@ -446,45 +458,45 @@ export function FishingOverlayApp() {
             <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-2">
               <div>
                 <div className="flex items-center gap-1.5 text-[10px]">
-                  <span className="font-semibold text-emerald-300">实际</span>
+                  <span className="font-semibold text-emerald-300">{t('fishOverlay.actual')}</span>
                   <span className="text-slate-400">
-                    上一小时 {vm.prevHour ? vm.prevHour.rangeLabel : '暂无记录'}
+                    {t('fishOverlay.lastHour', { range: vm.prevHour ? vm.prevHour.rangeLabel : t('fishOverlay.noRecord') })}
                   </span>
                 </div>
                 {vm.prevHour ? (
                   <>
                     <div className="text-[16px] font-bold text-emerald-300 leading-tight mt-0.5 tabular-nums">
                       {vm.prevHour.cph > 0 ? formatOneDecimal(vm.prevHour.cph) : '—'}
-                      <span className="text-[10px] font-normal text-slate-300 ml-0.5">条/时</span>
+                      <span className="text-[10px] font-normal text-slate-300 ml-0.5">{t('fishOverlay.unitPerHour')}</span>
                     </div>
                     <div className="text-[10px] text-slate-400 tabular-nums">
-                      {vm.prevHour.catches} 条 · 有效 {vm.prevHour.activeMins} 分 · 折算 1 小时
+                      {t('fishOverlay.lastHourStat', { count: vm.prevHour.catches, mins: vm.prevHour.activeMins })}
                     </div>
                   </>
                 ) : (
-                  <div className="text-[11px] text-slate-500 mt-1">上一小时无渔获记录</div>
+                  <div className="text-[11px] text-slate-500 mt-1">{t('fishOverlay.lastHourEmpty')}</div>
                 )}
               </div>
 
               <div>
                 <div className="flex items-center gap-1.5 text-[10px]">
-                  <span className="font-semibold text-amber-300">预估</span>
+                  <span className="font-semibold text-amber-300">{t('fishOverlay.estimate')}</span>
                   <span className="text-slate-400">
-                    本小时 {vm.curHour ? vm.curHour.rangeLabel : '暂无记录'}
+                    {t('fishOverlay.thisHour', { range: vm.curHour ? vm.curHour.rangeLabel : t('fishOverlay.noRecord') })}
                   </span>
                 </div>
                 {vm.curHour ? (
                   <>
                     <div className="text-[16px] font-bold text-amber-300 leading-tight mt-0.5 tabular-nums">
                       {vm.curHour.cph > 0 ? formatOneDecimal(vm.curHour.cph) : '—'}
-                      <span className="text-[10px] font-normal text-slate-300 ml-0.5">条/时</span>
+                      <span className="text-[10px] font-normal text-slate-300 ml-0.5">{t('fishOverlay.unitPerHour')}</span>
                     </div>
                     <div className="text-[10px] text-slate-400 tabular-nums">
-                      {vm.curHour.catches} 条 · 已约 {vm.curHour.elapsedMins} 分 · 按本小时样本
+                      {t('fishOverlay.thisHourStat', { count: vm.curHour.catches, mins: vm.curHour.elapsedMins })}
                     </div>
                   </>
                 ) : (
-                  <div className="text-[11px] text-slate-500 mt-1">本小时尚未上鱼</div>
+                  <div className="text-[11px] text-slate-500 mt-1">{t('fishOverlay.thisHourEmpty')}</div>
                 )}
               </div>
             </div>
@@ -494,10 +506,10 @@ export function FishingOverlayApp() {
           {vm.hourlySlots.length > 0 && (
             <div className="border-t border-white/10 pt-2">
               <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
-                <span>6点后 每小时实际 · 条数 · 条/时</span>
+                <span>{t('fishOverlay.hourlyTitle')}</span>
                 <span>
-                  {firstHourLabel ? `${firstHourLabel} 起 · ` : ''}
-                  {vm.hourlySlots.length} 小时
+                  {firstHourLabel ? t('fishOverlay.hourlyFrom', { start: firstHourLabel }) : ''}
+                  {t('fishOverlay.hourlyCount', { count: vm.hourlySlots.length })}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -511,7 +523,7 @@ export function FishingOverlayApp() {
                     }`}
                   >
                     <span className="text-slate-400">{slot.label}</span>
-                    <span className="font-semibold text-white">{slot.catches} 条</span>
+                    <span className="font-semibold text-white">{t('fishStats.fishCount', { count: slot.catches })}</span>
                     <span className={slot.isCurrent ? 'font-bold text-amber-300' : 'font-bold text-rose-300'}>
                       {slot.cph > 0 ? formatOneDecimal(slot.cph) : '—'}
                     </span>
@@ -524,7 +536,7 @@ export function FishingOverlayApp() {
           {/* 稀有度分布条 */}
           <div className="border-t border-white/10 pt-2">
             <div className="flex items-center gap-2.5">
-              <span className="text-[10px] text-slate-400 shrink-0">稀有度</span>
+              <span className="text-[10px] text-slate-400 shrink-0">{t('fishOverlay.rarity')}</span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10 flex">
                 {vm.rarityCounts.total > 0 && (
                   <>
@@ -543,18 +555,34 @@ export function FishingOverlayApp() {
             </div>
             <div className="flex items-center gap-3 mt-1 text-[11px] tabular-nums pl-11">
               <span>
-                金 <strong className="text-amber-300">{vm.rarityCounts.gold}</strong> 条
+                <Trans
+                  i18nKey="fishOverlay.rarityGold"
+                  values={{ count: vm.rarityCounts.gold }}
+                  components={{ strong: <strong className="text-amber-300" /> }}
+                />
               </span>
               <span>
-                紫 <strong className="text-purple-300">{vm.rarityCounts.purple}</strong> 条
+                <Trans
+                  i18nKey="fishOverlay.rarityPurple"
+                  values={{ count: vm.rarityCounts.purple }}
+                  components={{ strong: <strong className="text-purple-300" /> }}
+                />
               </span>
               {vm.rarityCounts.radiant > 0 && (
                 <span>
-                  焕彩 <strong className="text-fuchsia-300">{vm.rarityCounts.radiant}</strong> 条
+                  <Trans
+                    i18nKey="fishOverlay.rarityRadiant"
+                    values={{ count: vm.rarityCounts.radiant }}
+                    components={{ strong: <strong className="text-fuchsia-300" /> }}
+                  />
                 </span>
               )}
               <span>
-                普通 <strong className="text-slate-200">{vm.rarityCounts.normal}</strong> 条
+                <Trans
+                  i18nKey="fishOverlay.rarityNormal"
+                  values={{ count: vm.rarityCounts.normal }}
+                  components={{ strong: <strong className="text-slate-200" /> }}
+                />
               </span>
             </div>
           </div>
@@ -563,9 +591,9 @@ export function FishingOverlayApp() {
           <div className="border-t border-white/10 pt-2">
             <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
               <span>
-                今日鱼种 {vm.speciesCount} 种 · {vm.totalCatches} 条
+                {t('fishOverlay.speciesHeader', { species: vm.speciesCount, count: vm.totalCatches })}
               </span>
-              <span>收益 = 图鉴最高售价 × 0.8 估算</span>
+              <span>{t('fishOverlay.revenueNote')}</span>
             </div>
 
             {visibleSpecies.length > 0 ? (
@@ -583,13 +611,13 @@ export function FishingOverlayApp() {
               </div>
             ) : (
               <div className="py-2 text-center text-[11px] text-slate-400">
-                今日暂无上鱼记录，开始钓鱼后将自动实时刷新
+                {t('fishOverlay.emptyToday')}
               </div>
             )}
 
             {hiddenSpeciesCount > 0 && (
               <div className="text-right text-[10px] text-slate-400 mt-1">
-                其余 {hiddenSpeciesCount} 种请在主界面渔获统计查看
+                {t('fishOverlay.hiddenSpecies', { count: hiddenSpeciesCount })}
               </div>
             )}
           </div>
@@ -599,7 +627,7 @@ export function FishingOverlayApp() {
             <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 shrink-0">
-                  最新
+                  {t('fishOverlay.latest')}
                 </span>
                 <span className="text-slate-400 shrink-0">{vm.lastCatch.timeLabel}</span>
                 <span
@@ -615,15 +643,15 @@ export function FishingOverlayApp() {
                 </span>
                 {vm.lastCatch.radiant && (
                   <span className="rounded bg-fuchsia-500/25 px-1 py-0.5 text-[9px] font-semibold text-fuchsia-200 shrink-0">
-                    焕彩
+                    {t('fishOverlay.radiantBadge')}
                   </span>
                 )}
                 {vm.lastCatch.castNo > 0 && (
-                  <span className="text-slate-400 shrink-0">· 第 {vm.lastCatch.castNo} 竿</span>
+                  <span className="text-slate-400 shrink-0">{t('fishOverlay.castNo', { count: vm.lastCatch.castNo })}</span>
                 )}
               </div>
               {config.clickThroughLocked && (
-                <span className="text-[10px] text-amber-300/80 shrink-0">已锁定穿透 (Alt解锁)</span>
+                <span className="text-[10px] text-amber-300/80 shrink-0">{t('fishOverlay.clickThroughLocked')}</span>
               )}
             </div>
           )}
