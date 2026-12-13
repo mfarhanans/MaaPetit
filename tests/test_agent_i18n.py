@@ -20,9 +20,7 @@ KEY_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
 # Call name -> index of the positional argument that carries log text.
 LOG_ARGS = {"log": 0, "notify": 0, "print": 0, "write_message": 0, "diagnostic": 1}
 # Files that still pass Chinese literals straight to a log call (path relative to agent/).
-UNMIGRATED: frozenset[str] = frozenset({
-    "daily/exploration.py",
-})
+UNMIGRATED: frozenset[str] = frozenset()
 
 
 def _catalog(language: str) -> dict[str, str]:
