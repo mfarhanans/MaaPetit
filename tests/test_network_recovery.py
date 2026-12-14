@@ -874,6 +874,7 @@ class TestFishingAndStartGameNetworkIntegration(unittest.TestCase):
             capture_vertical_scale=1.0,
             capture=Mock(return_value=init_frame),
             find_text=Mock(side_effect=_stage0_find_text),
+            find_template=Mock(return_value=None),
             click_box=Mock(side_effect=lambda *_a, **_kw: setattr(fake_rt0, "stopped", True)),
             log=Mock(),
         )
@@ -907,6 +908,7 @@ class TestFishingAndStartGameNetworkIntegration(unittest.TestCase):
             capture_vertical_scale=1.0,
             capture=Mock(return_value=init_frame),
             find_text=Mock(return_value=None),
+            find_template=Mock(return_value=None),
             click_box=Mock(),
             log=Mock(),
         )

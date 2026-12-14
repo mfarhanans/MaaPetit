@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 import cv2
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame
 from maapetit.agent.daily.runtime import RESOURCE
 from maapetit.agent.task_control import task_time
@@ -379,20 +380,20 @@ def _confirm_miracle_food_dialog(
     confirm_hit = _settle_choice_hit(runtime, confirm_hit, _find_miracle_confirm_hit)
     if not _click_cancel_box(runtime, confirm_hit.box, post_delay=0.35, hold_alt=hold_alt):
         return False
-    runtime.log("检测到奇迹美味料理的食用确认框，已自动确认食用。", detail=True)
+    runtime.log(tr("food.miracle_confirmed"), detail=True)
     return True
 
 
 def _log_overeat_dismissed(runtime: _FoodRuntime, *, is_miracle: bool, via_escape: bool) -> None:
     if is_miracle:
-        action = "已按 Esc 取消" if via_escape else "已自动取消"
+        action = tr("food.cancel_esc") if via_escape else tr("food.cancel_auto")
         runtime.log(
-            f"检测到奇迹美味料理的食用确认框，{action}避免误食（请将快捷栏 [Z] 更换为普通料理）。",
+            tr("food.miracle_cancelled", action=action),
             detail=False,
         )
         return
-    action = "已按 Esc 取消并继续" if via_escape else "已自动取消并继续"
-    runtime.log(f"检测到「还不是很饿」的进食确认框，{action}。", detail=True)
+    action = tr("food.cancel_esc_continue") if via_escape else tr("food.cancel_auto_continue")
+    runtime.log(tr("food.not_hungry", action=action), detail=True)
 
 
 def _dismiss_overeat_confirm_detailed(
@@ -649,7 +650,7 @@ class _SafeEatSession:
                 return (False, 0, self.latest)
             self.latest = self.runtime.capture()
         if not self.runtime.stopped:
-            self.runtime.log("进食前等待空闲主界面超时（仍在使用工具或存在界面遮挡），本次跳过按 Z。", detail=True)
+            self.runtime.log(tr("food.idle_timeout"), detail=True)
         return (False, 0, self.latest)
 
     def _check_occluding_modal(

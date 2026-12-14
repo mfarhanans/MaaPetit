@@ -10,7 +10,7 @@ import {
 import { computeResourcePaths } from '@/utils/resourcePath';
 import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { buildPiEnvVars } from '@/utils/piEnv';
-import { getInterfaceLangKey } from '@/i18n';
+import i18n, { getInterfaceLangKey } from '@/i18n';
 import { isTauri } from '@/utils/paths';
 import { focusWindow } from '@/utils/windowUtils';
 import { startGlobalCallbackListener, waitForCtrlResult, waitForResResult, waitForTaskResult } from '@/components/connection/callbackCache';
@@ -56,11 +56,13 @@ async function run(signal: AbortSignal) {
   let release: (() => void) | undefined;
   let created = false;
   let submitted = false;
-  const check = () => { if (signal.aborted) throw new Error('钓鱼已停止'); };
+  const label = i18n.t('studioService.labelFishing');
+  const taskLabel = i18n.t('studioService.labelFishingTask');
+  const check = () => { if (signal.aborted) throw new Error(i18n.t('studioService.stopped', { label })); };
   try {
-    if (!isTauri()) throw new Error('请在桌面客户端钓鱼。');
+    if (!isTauri()) throw new Error(i18n.t('studioService.desktopOnly', { label }));
     const state = useAppStore.getState();
-    const busy = '请等待当前任务结束后再钓鱼。';
+    const busy = i18n.t('studioService.busy', { label });
     if (dailyWindowReserved() || state.instances.some((instance) => instance.isRunning)) throw new Error(busy);
     const pi = state.projectInterface;
     const activeInstance = state.instances.find((item) => item.id === state.activeInstanceId);
@@ -72,15 +74,15 @@ async function run(signal: AbortSignal) {
       preferredName || activeInstance?.controllerName,
     );
     const resource = pi?.resource[0];
-    if (!pi || !controller || !resource) throw new Error('请先加载项目资源。');
+    if (!pi || !controller || !resource) throw new Error(i18n.t('studioService.noResources'));
     if (requiresUnlockedWorkstation(controller.type) && await maaService.isWorkstationLocked()) {
-      throw new Error('请解锁桌面后再钓鱼。');
+      throw new Error(i18n.t('studioService.unlockDesktop', { label }));
     }
     check();
     release = await reserveDailyWindow();
     check();
     const backend = await maaService.getAllStates();
-    if (!backend) throw new Error('无法读取任务状态。');
+    if (!backend) throw new Error(i18n.t('studioService.noState'));
     if (Object.values(backend.instances).some((item) => item.isRunning)) throw new Error(busy);
     if (!state.maaInitialized) await maaService.init();
     await startGlobalCallbackListener();
@@ -91,37 +93,37 @@ async function run(signal: AbortSignal) {
       mode: state.hdrCaptureMode,
       brightness: state.hdrBrightness,
     });
-    if (!connection) throw new Error('请先打开游戏。');
+    if (!connection) throw new Error(i18n.t('studioService.openGameFirst'));
     const ctrlId = await maaService.connectController(INSTANCE_ID, connection.config);
     state.registerCtrlIdName(INSTANCE_ID, ctrlId, connection.deviceName, connection.targetType);
-    if (await waitForCtrlResult(ctrlId) !== 'succeeded') throw new Error('连接游戏窗口失败。');
+    if (await waitForCtrlResult(ctrlId) !== 'succeeded') throw new Error(i18n.t('studioService.connectFailed'));
     check();
     const resources = await maaService.loadResource(INSTANCE_ID, computeResourcePaths(resource, controller, state.basePath));
     const loaded = await Promise.all(resources.map((value) => waitForResResult(value, 60000)));
-    if (!resources.length || loaded.some((result) => result !== 'succeeded')) throw new Error('钓鱼资源加载失败。');
+    if (!resources.length || loaded.some((result) => result !== 'succeeded')) throw new Error(i18n.t('studioService.resourceFailed', { label }));
     check();
     const task: SelectedTask = { id: INSTANCE_ID, taskName: 'current_fishing', enabled: true, expanded: false, optionValues: {} };
-    const definition = { ...pi, task: [...pi.task, { name: 'current_fishing', label: '当前位置钓鱼', entry: 'MaaPetit_Fishing' }] };
+    const definition = { ...pi, task: [...pi.task, { name: 'current_fishing', label: taskLabel, entry: 'MaaPetit_Fishing' }] };
     const envs = buildPiEnvVars({ projectInterface: pi, controllerName: controller.name, resourceName: resource.name,
       language: state.language, maaVersion: state.maaVersion,
       translations: state.interfaceTranslations[getInterfaceLangKey(state.language)] });
-    state.registerEntryTaskName('MaaPetit_Fishing', '当前位置钓鱼');
+    state.registerEntryTaskName('MaaPetit_Fishing', taskLabel);
     submitted = true;
     const ids = await maaService.startTasks(INSTANCE_ID, [{ entry: 'MaaPetit_Fishing', task_name: 'current_fishing', selected_task_id: INSTANCE_ID,
       pipeline_override: generateTaskPipelineOverride(task, definition, controller.name, resource.name, state.globalOptionValues) }],
     normalizeAgentConfigs(pi.agent), state.basePath, state.tcpCompatMode, envs, { name: controller.name, type: controller.type });
-    ids.forEach((value) => state.registerTaskIdName(value, '当前位置钓鱼'));
-    if (ids.length !== 1) throw new Error('钓鱼任务提交失败。');
+    ids.forEach((value) => state.registerTaskIdName(value, taskLabel));
+    if (ids.length !== 1) throw new Error(i18n.t('studioService.submitFailed', { label }));
     useFishingStore.setState({ status: 'fishing' });
     const outcome = await waitForTaskResult(ids[0], { signal });
     check();
-    if (outcome !== 'succeeded') throw new Error('钓鱼未完成，请查看日志。');
-    toast.success('钓鱼完成');
+    if (outcome !== 'succeeded') throw new Error(i18n.t('studioService.incomplete', { label }));
+    toast.success(i18n.t('studioService.done', { label }));
   } catch (error) {
     if (!signal.aborted) toast.error(String(error instanceof Error ? error.message : error));
   } finally {
     try {
-      if (submitted && !await stopInstanceTasks(INSTANCE_ID)) toast.error('钓鱼尚未停止，请稍后再试。');
+      if (submitted && !await stopInstanceTasks(INSTANCE_ID)) toast.error(i18n.t('studioService.notStopped', { label }));
       if (created) await maaService.destroyInstance(INSTANCE_ID);
     } catch (error) {
       toast.error(String(error instanceof Error ? error.message : error));

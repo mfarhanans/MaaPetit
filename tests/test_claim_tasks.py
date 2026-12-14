@@ -542,7 +542,7 @@ class TestClaimTasksUnifiedActions(unittest.TestCase):
         self.assertIsNone(claim_tasks._match_template_center(tiny, tiny, (0, 0, 50, 50)))
         self.assertFalse(claim_tasks._is_main_hud(rt, None))
         self.assertFalse(claim_tasks._is_phone_open(rt, None))
-        self.assertFalse(claim_tasks._is_card_claimed(None, 500, 500))
+        self.assertFalse(claim_tasks._is_card_claimable(None, 500, 500))
         self.assertFalse(claim_tasks._has_red_dot(None, (0, 0, 20, 20)))
         self.assertFalse(claim_tasks._has_redeem_inline_error(None))
         self.assertFalse(claim_tasks._has_redeem_inline_error(tiny))

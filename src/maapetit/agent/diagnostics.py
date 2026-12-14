@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from maapetit.agent.file_io import write_json
+from maapetit.agent.i18n import tr
 from maapetit.agent.message_log import write_message
 from maapetit.paths import app_root
 
@@ -149,7 +150,9 @@ class FailureEvidence:
             write_json(folder / (stem+".json"), record)
             # Existing Sentry collection reads .log files and on_error images.
             # Include the same metadata in that channel; JSON is also kept locally.
-            write_message("失败现场："+json.dumps(record, ensure_ascii=False, allow_nan=False), None)
+            write_message(
+                tr("diagnostics.failure_scene", record=json.dumps(record, ensure_ascii=False, allow_nan=False)), None
+            )
             self.saved += 1
             self._last_saved = key
             reference = {"image": record.get("image"), "image_status": record["image_status"],
@@ -157,7 +160,9 @@ class FailureEvidence:
             self.records.append(reference)
             return reference
         except Exception as error:
-            write_message(f"失败现场保存未完成：{type(error).__name__}: {error}", None)
+            write_message(
+                tr("diagnostics.save_incomplete", error_type=type(error).__name__, error=error), None
+            )
             return {"image_status": "save_failed"}
 
     def republish(self, references):
@@ -180,4 +185,6 @@ class FailureEvidence:
                     "source_record": reference["record"], "source_time": original["time"],
                     "source_stage": original["stage"], "source_details": original["details"]})
             except (OSError, ValueError, KeyError, TypeError, cv2.error) as error:
-                write_message(f"朝夕前置失败现场保留未完成：{type(error).__name__}: {error}", None)
+                write_message(
+                    tr("diagnostics.deferred_incomplete", error_type=type(error).__name__, error=error), None
+                )

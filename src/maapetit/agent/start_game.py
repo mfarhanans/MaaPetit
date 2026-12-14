@@ -27,6 +27,11 @@ GAME_CLASSES = ("UnityWndClass", "UnrealWindow")
 GAME_TITLE_PATTERN = re.compile(r"\s*(Petit\s*Planet|星布谷地)\s*")
 LAUNCHER_EXECUTABLES = {"hyp.exe", "launcher.exe"}
 HYP_GAME_BIZ = "hyg_cn"
+# (HKCU subkey of the game entry, HoYoPlay biz id): miHoYo (CN) and HoYoverse/Cognosphere (global) launchers.
+HYP_GAME_KEYS = (
+    (r"Software\miHoYo\HYP\1_1\hyg_cn", "hyg_cn"),
+    (r"Software\Cognosphere\HYP\1_0\hyg_global", "hyg_global"),
+)
 
 
 def save_record(record):
@@ -194,6 +199,8 @@ def resolve_program(value):
     for subkey, value_name in (
         (r"Software\miHoYo\HYP\1_1", "InstallPath"),
         (r"Software\miHoYo\HYP\1_1\hyg_cn", "GameInstallPath"),
+        (r"Software\Cognosphere\HYP\1_0", "InstallPath"),
+        (r"Software\Cognosphere\HYP\1_0\hyg_global", "GameInstallPath"),
         (r"Software\PetitPlanet Launcher", ""),
     ):
         try:
@@ -220,6 +227,21 @@ def resolve_program(value):
                 if candidate.is_file():
                     return candidate.resolve()
     raise ValueError("未找到米哈游官方启动器，请在启动游戏任务中选择 launcher.exe。")
+
+
+def detect_game_biz(program):
+    """Biz id for `launcher.exe --game=`: the registered game entry installed under this launcher, else `hyg_cn`."""
+    import winreg
+    launcher_dir = program.resolve().parent
+    for subkey, biz in HYP_GAME_KEYS:
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, subkey) as key:
+                raw = winreg.QueryValueEx(key, "GameInstallPath")[0]
+        except OSError:
+            continue
+        if raw and launcher_dir in Path(raw).resolve().parents:
+            return biz
+    return HYP_GAME_BIZ
 
 
 class LauncherWindows:
@@ -374,7 +396,7 @@ def launch_game(program, timeout, record):
     windows = LauncherWindows(program.parent)
     hwnd = windows.find()
     if not hwnd:
-        subprocess.Popen([str(program), f"--game={HYP_GAME_BIZ}"], cwd=str(program.parent))
+        subprocess.Popen([str(program), f"--game={detect_game_biz(program)}"], cwd=str(program.parent))
     record["stage"] = "wait_launcher"
     save_record(record)
     runtime, remaining = None, float(timeout)

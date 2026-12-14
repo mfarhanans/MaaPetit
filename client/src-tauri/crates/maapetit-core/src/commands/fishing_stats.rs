@@ -67,13 +67,11 @@ fn parse_iso_millis(value: Option<&Value>) -> Option<i64> {
     None
 }
 
-fn session_order_key(day_key: &str, idx: usize, entry: &Value) -> (u8, i64, String, usize) {
-    for field in ["started_at", "updated_at", "ended_at"] {
-        if let Some(ms) = parse_iso_millis(entry.get(field)) {
-            return (1, ms, day_key.to_string(), idx);
-        }
-    }
-    (0, 0, day_key.to_string(), idx)
+/// Prefer the start timestamp, falling back to later lifecycle events.
+fn session_timestamp(entry: &Value) -> Option<i64> {
+    ["started_at", "updated_at", "ended_at"]
+        .into_iter()
+        .find_map(|field| parse_iso_millis(entry.get(field)))
 }
 
 /// Normalize stale `running` sessions on read so at most the single
@@ -81,34 +79,27 @@ fn session_order_key(day_key: &str, idx: usize, entry: &Value) -> (u8, i64, Stri
 /// Any older `running` session already superseded by a newer record (e.g.
 /// after a sudden crash or power outage) is surfaced as `interrupted` with
 /// `ended_at` backfilled from `updated_at` / `started_at`.
-fn normalize_stale_running_sessions(doc: &mut Value) {
+pub(crate) fn normalize_stale_running_sessions(doc: &mut Value) {
     let Some(days) = doc.get_mut("days").and_then(Value::as_object_mut) else {
         return;
     };
 
-    let mut newest: Option<((u8, i64, String, usize), String, usize)> = None;
-    for (day_key, day_doc) in days.iter() {
-        let Some(sessions) = day_doc.get("sessions").and_then(Value::as_array) else {
-            continue;
-        };
-        for (idx, entry) in sessions.iter().enumerate() {
-            if !entry.is_object() {
-                continue;
-            }
-            let key = session_order_key(day_key, idx, entry);
-            let is_newer = newest
-                .as_ref()
-                .map(|(best_key, _, _)| key > *best_key)
-                .unwrap_or(true);
-            if is_newer {
-                newest = Some((key, day_key.clone(), idx));
-            }
-        }
-    }
-
+    // Break timestamp ties by day and position. Only copy the winning key.
+    let newest = days
+        .iter()
+        .filter_map(|(day, doc)| Some((day, doc.get("sessions")?.as_array()?)))
+        .flat_map(|(day, sessions)| {
+            sessions
+                .iter()
+                .enumerate()
+                .filter(|(_, entry)| entry.is_object())
+                .map(move |(idx, entry)| (session_timestamp(entry), day, idx))
+        })
+        .max();
     let Some((_, newest_day, newest_idx)) = newest else {
         return;
     };
+    let newest_day = newest_day.clone();
 
     for (day_key, day_doc) in days.iter_mut() {
         let Some(sessions) = day_doc.get_mut("sessions").and_then(Value::as_array_mut) else {

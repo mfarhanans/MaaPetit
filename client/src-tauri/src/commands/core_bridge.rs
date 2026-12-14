@@ -19,7 +19,7 @@ use maapetit_core::commands::{
     credential::{self, CredentialStatus},
     download::{self, GitHubFetchError},
     file_ops::{self, ExportClientContext},
-    fishing_stats, maa_agent, maa_core, mirrorchyan,
+    fishing_stats, harvest_stats, maa_agent, maa_core, mirrorchyan,
     notification::{
         self, ChannelDeliveryResult, NotificationChannelResult, NotificationConfig,
         QqBindPollResult, QqBindStartResult,
@@ -119,6 +119,20 @@ pub async fn clear_fishing_stats(
     account_key: Option<String>,
 ) -> Result<Value, String> {
     fishing_stats::clear_fishing_stats_impl(&events, account_key).await
+}
+
+#[tauri::command]
+pub async fn get_harvest_stats(account_key: Option<String>) -> Result<Value, String> {
+    harvest_stats::get_harvest_stats_impl(account_key).await
+}
+
+#[tauri::command]
+pub async fn clear_harvest_stats(
+    events: State<'_, Arc<EventBus>>,
+    account_key: Option<String>,
+    kind: Option<String>,
+) -> Result<Value, String> {
+    harvest_stats::clear_harvest_stats_impl(&events, account_key, kind).await
 }
 
 #[tauri::command]
@@ -487,14 +501,16 @@ pub async fn maa_start_tasks(
     maa_agent::start_tasks_impl(
         events.inner().clone(),
         &state,
-        instance_id,
-        tasks,
-        agent_configs,
-        cwd,
-        tcp_compat_mode,
-        pi_envs,
-        reset_state.unwrap_or(true),
-        controller_info,
+        maa_agent::TaskStart {
+            instance_id,
+            tasks,
+            agent_configs,
+            cwd,
+            tcp_compat_mode,
+            pi_envs,
+            reset_state: reset_state.unwrap_or(true),
+            controller_info,
+        },
     )
     .await
 }

@@ -26,7 +26,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use crate::commands::{
     aggregator::{AggregatorError, AggregatorFetchRequest, AggregatorMutateRequest, AggregatorState},
     app_config::AppConfigState,
-    maa_agent::{start_tasks_impl, stop_agent_impl},
+    maa_agent::{start_tasks_impl, stop_agent_impl, TaskStart},
     maa_core::{
         connect_controller_impl, destroy_instance_impl, diagnose_win32_windows_impl,
         find_adb_devices_impl, find_gamescope_instances_impl, find_win32_windows_impl,
@@ -902,6 +902,8 @@ pub async fn start_web_server(
         .route("/redeem-codes/status", post(handle_set_redeem_code_status))
         .route("/fishing-stats", get(handle_get_fishing_stats))
         .route("/fishing-stats/clear", post(handle_clear_fishing_stats))
+        .route("/harvest-stats", get(handle_get_harvest_stats))
+        .route("/harvest-stats/clear", post(handle_clear_harvest_stats))
         .route(
             "/config",
             get(handle_get_config)
@@ -1109,7 +1111,7 @@ async fn handle_ws_connection(mut socket: WebSocket, state: WebState) {
                         if let Some(ws_event) = event.to_ws_event() {
                             match serde_json::to_string(&ws_event) {
                                 Ok(json) => {
-                                    if socket.send(Message::Text(json.into())).await.is_err() {
+                                    if socket.send(Message::Text(json)).await.is_err() {
                                         break; // 客户端已断开
                                     }
                                 }
@@ -1130,7 +1132,7 @@ async fn handle_ws_connection(mut socket: WebSocket, state: WebState) {
             }
             // 发送心跳 Ping
             _ = ping_interval.tick() => {
-                if socket.send(Message::Ping(vec![].into())).await.is_err() {
+                if socket.send(Message::Ping(vec![])).await.is_err() {
                     break;
                 }
             }
@@ -1528,10 +1530,9 @@ async fn handle_load_resource(
     }
 
     let events = state.events.clone();
-    let on_event: Arc<dyn Fn(&str, &str) + Send + Sync + 'static> =
-        Arc::new(move |msg: &str, detail: &str| {
-            emit_callback_event(&events, msg, detail);
-        });
+    let on_event = Arc::new(move |msg: &str, detail: &str| {
+        emit_callback_event(&events, msg, detail);
+    });
 
     match load_resource_impl(
         &state.maa_state,
@@ -1664,14 +1665,16 @@ async fn handle_start_tasks(
     match start_tasks_impl(
         state.events.clone(),
         &state.maa_state,
-        instance_id,
-        body.tasks,
-        trusted_agent_configs,
-        base_path,
-        body.tcp_compat_mode.unwrap_or(false),
-        body.pi_envs,
-        body.reset_state.unwrap_or(true),
-        body.controller_info,
+        TaskStart {
+            instance_id,
+            tasks: body.tasks,
+            agent_configs: trusted_agent_configs,
+            cwd: base_path,
+            tcp_compat_mode: body.tcp_compat_mode.unwrap_or(false),
+            pi_envs: body.pi_envs,
+            reset_state: body.reset_state.unwrap_or(true),
+            controller_info: body.controller_info,
+        },
     )
     .await
     {
@@ -2110,6 +2113,36 @@ async fn handle_clear_fishing_stats(
         .await
         .map(Json)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+#[derive(serde::Deserialize)]
+struct HarvestStatsQuery {
+    #[serde(rename = "accountKey")]
+    account_key: Option<String>,
+    kind: Option<String>,
+}
+
+async fn handle_get_harvest_stats(
+    Query(query): Query<HarvestStatsQuery>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    crate::commands::harvest_stats::get_harvest_stats_impl(query.account_key)
+        .await
+        .map(Json)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+async fn handle_clear_harvest_stats(
+    State(state): State<WebState>,
+    Query(query): Query<HarvestStatsQuery>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    crate::commands::harvest_stats::clear_harvest_stats_impl(
+        &state.events,
+        query.account_key,
+        query.kind,
+    )
+    .await
+    .map(Json)
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
 }
 
 fn aggregator_http_error(error: AggregatorError) -> axum::response::Response {

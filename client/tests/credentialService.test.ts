@@ -72,7 +72,7 @@ describe('credentialService Tauri command wrappers', () => {
 
   it('refuses to call Tauri when not running inside the desktop shell', async () => {
     pathState.tauriAvailable = false;
-    await expect(setCredential('cdk', 'abc')).rejects.toThrow('仅支持桌面端');
+    await expect(setCredential('cdk', 'abc')).rejects.toThrow('errors.secureStorageDesktopOnly');
     expect(invokeMock).not.toHaveBeenCalled();
   });
 

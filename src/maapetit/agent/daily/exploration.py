@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 import cv2
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import F32Array, Frame, I16Array, MaskBool
 from maapetit.agent.client_config import node_action_params
 from maapetit.agent.daily.runtime import OCRHit, RESOURCE, Runtime
@@ -1061,6 +1062,8 @@ class Exploration(Runtime):
     FOOTPRINTS_COOLDOWN = 1.60
     ENCYCLOPEDIA_INTERVAL = 0.60
     ENCYCLOPEDIA_COOLDOWN = 1.60
+    HARVEST_STATS_INTERVAL = 0.25
+    HARVEST_STATS_COOLDOWN = 0.25
     TYPING_COOLDOWN = 0.12
     TEARDROP_COOLDOWN = 0.14
     CHOICE_COOLDOWN = 0.16
@@ -1068,9 +1071,9 @@ class Exploration(Runtime):
     SAME_CHOICE_RETRY_GUARD = 0.48
     PICKUP_MODES = ("tap", "hold", "step_forward")
     PICKUP_MODE_LABELS = {
-        "tap": "点按拾取",
-        "hold": "长按拾取",
-        "step_forward": "向前一步拾取",
+        "tap": "assist.pick_mode_tap",
+        "hold": "assist.pick_mode_hold",
+        "step_forward": "assist.pick_mode_step_forward",
     }
     PICKUP_HOLD_SECONDS = 0.65
     PICKUP_STEP_FORWARD_SECONDS = 0.22
@@ -1301,7 +1304,7 @@ class Exploration(Runtime):
             if self.stopped:
                 return False
             if self._input is not None and not self._input.window_alive():
-                raise GameWindowClosed("连接的游戏窗口已经关闭，请重新连接。")
+                raise GameWindowClosed(tr("explore.window_closed_reconnect"))
             remaining = deadline - wall_time.monotonic()
             if remaining <= 0:
                 return True
@@ -1646,6 +1649,7 @@ class Exploration(Runtime):
         crafting_on = self._feature_enabled("MaaPetit_Assist_Crafting", False)
         footprints_on = self._feature_enabled("MaaPetit_Assist_Footprints", False)
         encyclopedia_on = self._feature_enabled("MaaPetit_Assist_Encyclopedia", False)
+        harvest_stats_on = self._feature_enabled("MaaPetit_Assist_HarvestStats", True)
         if not any((
             dialogue_on,
             pickup_on,
@@ -1660,16 +1664,17 @@ class Exploration(Runtime):
             crafting_on,
             footprints_on,
             encyclopedia_on,
+            harvest_stats_on,
         )):
-            self.log("未开启任何辅助功能，常驻助手已退出。")
+            self.log(tr("explore.no_assist"))
             return True
         if dialogue_on and not self._detector.ready:
-            self.log("缺少自动对话识别模板（resource/image/dialogue/），自动对话将跳过。")
+            self.log(tr("explore.no_dialogue_tpl"))
             dialogue_on = False
         pickup_mode = "tap"
         if pickup_on:
             if not self._pickup.ready:
-                self.log("缺少自动拾取识别模板（resource/image/exploration/），自动拾取将跳过。")
+                self.log(tr("explore.no_pickup_tpl"))
                 pickup_on = False
             else:
                 pickup_mode = self._pickup_mode()
@@ -1680,19 +1685,19 @@ class Exploration(Runtime):
                     extra_whitelist=extra_whitelist,
                 )
                 if not exact_labels and not extra_whitelist:
-                    self.log("自动拾取未启用任何子开关或自定义白名单，将跳过。")
+                    self.log(tr("explore.no_pickup_switch"))
                     pickup_on = False
         if fishing_on:
             from maapetit.agent.fishing_vision import FishingVision
             self._fishing_vision = FishingVision(fullscreen=self.display_profile == DisplayProfile.FULLSCREEN)
             if not self._fishing_vision.bite_ready:
-                self.log("缺少咬钩图标模板（resource/image/fishing/bite_icon.png），自动提竿将跳过。")
+                self.log(tr("explore.no_bite_tpl"))
                 fishing_on = False
         if auto_eat_on:
             from maapetit.agent.food_vision import FoodVision, VK_Z, dismiss_overeat_confirm
             self._food_vision = FoodVision()
             if not self._food_vision.ready:
-                self.log("缺少食物状态识别模板（resource/image/exploration/food_*.png），自动吃食物将跳过。")
+                self.log(tr("explore.no_food_tpl"))
                 auto_eat_on = False
         else:
             VK_Z = ord("Z")
@@ -1707,20 +1712,20 @@ class Exploration(Runtime):
             extract_yellow_candidates = extract_yellow_catch_candidates
             self._tongs_vision = TongsVision()
             if not self._tongs_vision.ready:
-                self.log("缺少赶海识别模板（resource/image/exploration/tongs_catch_icon.png），自动赶海将跳过。")
+                self.log(tr("explore.no_tongs_tpl"))
                 auto_catch_on = False
         if auto_bug_on:
             from maapetit.agent.tongs_vision import BugNetVision, extract_yellow_catch_candidates
             extract_yellow_candidates = extract_yellow_catch_candidates
             self._bug_vision = BugNetVision()
             if not self._bug_vision.ready:
-                self.log("缺少捕虫识别模板（resource/image/exploration/bug_catch_icon.png），自动捕虫将跳过。")
+                self.log(tr("explore.no_bug_tpl"))
                 auto_bug_on = False
         if rhythm_on:
             from maapetit.agent.rhythm_vision import RhythmVision, run_rhythm_session
             self._rhythm_vision = RhythmVision(vertical_scale_fn=lambda: self.capture_vertical_scale)
             if not self._rhythm_vision.ready:
-                self.log("缺少节奏挑战识别模板（resource/image/rhythm/），自动节奏挑战将跳过。")
+                self.log(tr("explore.no_rhythm_tpl"))
                 rhythm_on = False
         else:
             run_rhythm_session = None
@@ -1731,7 +1736,7 @@ class Exploration(Runtime):
             cook_continue_pt = SAFE_CONTINUE_CLICK
             self._cooking_vision = CookingVision()
             if not self._cooking_vision.ready:
-                self.log("缺少辅助做菜识别模板（resource/image/exploration/cook_*.png），辅助做菜将跳过。")
+                self.log(tr("explore.no_cook_tpl"))
                 cooking_on = False
             else:
                 cook_ctrl = CookingSkipController(
@@ -1749,7 +1754,7 @@ class Exploration(Runtime):
             from maapetit.agent.crafting_vision import CraftingSkipController, CraftingVision
             self._crafting_vision = CraftingVision(skip_vision=self._cooking_vision)
             if not self._crafting_vision.ready:
-                self.log("缺少辅助制作识别模板（resource/image/exploration/craft_*.png），辅助制作将跳过。")
+                self.log(tr("explore.no_craft_tpl"))
                 crafting_on = False
             else:
                 craft_ctrl = CraftingSkipController(
@@ -1765,11 +1770,25 @@ class Exploration(Runtime):
             from maapetit.agent import claim_assist as claim_helpers
             self._collection_vision = claim_helpers.CollectionAssistVision()
             if not self._collection_vision.ready:
-                self.log("缺少橙色礼物角标模板（resource/image/ui/gift_badge.png），足迹手册/万象收藏自动领取将跳过。")
+                self.log(tr("explore.no_gift_badge_tpl"))
                 footprints_on = False
                 encyclopedia_on = False
-        if (dialogue_on or auto_eat_on or cooking_on or crafting_on or footprints_on or encyclopedia_on) and not fishing_on:
+        if (
+            dialogue_on
+            or auto_eat_on
+            or cooking_on
+            or crafting_on
+            or footprints_on
+            or encyclopedia_on
+            or harvest_stats_on
+        ) and not fishing_on:
             self._load_tool_tab_template()
+        from maapetit.agent.resident_harvest import ResidentHarvestCoordinator
+
+        harvest_coord = ResidentHarvestCoordinator(
+            harvest_stats_on=harvest_stats_on,
+            log_fn=lambda msg: self.log(msg, detail=True),
+        )
         if not any((
             dialogue_on,
             pickup_on,
@@ -1784,6 +1803,7 @@ class Exploration(Runtime):
             crafting_on,
             footprints_on,
             encyclopedia_on,
+            harvest_stats_on,
         )):
             return False
 
@@ -1797,66 +1817,72 @@ class Exploration(Runtime):
         choice_mode = self._choice_mode()
         choice_skip_npc, choice_custom_blacklist, choice_blacklist = self._choice_blacklist_config()
         choice_labels = {
-            "first": "自动选第一项",
-            "single": "仅自动选唯一选项",
-            "pause": "遇到选项暂停",
+            "first": tr("explore.choice_first"),
+            "single": tr("explore.choice_single"),
+            "pause": tr("explore.choice_pause"),
         }
-        key_hint = "鼠标左键" if binding.kind == "mouse" else (
+        key_hint = tr("explore.key_mouse_left") if binding.kind == "mouse" else (
             "Space" if binding.code == 32 else chr(binding.code) if 32 < binding.code < 127 else f"VK_{binding.code}"
         )
         enabled_desc: list[str] = []
         if dialogue_on:
-            choice_notes = [f"选项：{choice_labels[choice_mode]}"]
+            choice_notes = [tr("explore.choice_note", choice=choice_labels[choice_mode])]
             if choice_mode != "pause" and choice_blacklist:
                 if choice_skip_npc:
-                    choice_notes.append("避开友邻/功能菜单")
+                    choice_notes.append(tr("explore.choice_skip_npc"))
                 if choice_custom_blacklist:
                     preview = "/".join(choice_custom_blacklist[:3])
                     if len(choice_custom_blacklist) > 3:
                         preview += "…"
-                    choice_notes.append(f"自定义排除：{preview}")
-            enabled_desc.append(f"自动对话（推进键 {key_hint}，{'，'.join(choice_notes)}）")
+                    choice_notes.append(tr("explore.choice_custom_excl", preview=preview))
+            enabled_desc.append(tr(
+                "explore.desc_dialogue",
+                key_hint=key_hint,
+                choice_notes=tr('common.comma_sep').join(choice_notes),
+            ))
         if pickup_on:
-            filter_notes: list[str] = [self.PICKUP_MODE_LABELS.get(pickup_mode, pickup_mode)]
+            filter_notes: list[str] = [tr(self.PICKUP_MODE_LABELS.get(pickup_mode, pickup_mode))]
             if self._pickup.exact_labels:
                 filter_notes.append(f"[F] {'/'.join(self._pickup.exact_labels)}")
             else:
-                filter_notes.append("仅自定义白名单")
+                filter_notes.append(tr("explore.filter_whitelist_only"))
             if self._pickup.blacklist:
                 preview = "/".join(self._pickup.blacklist[:3])
                 if len(self._pickup.blacklist) > 3:
                     preview += "…"
-                filter_notes.append(f"排除：{preview}")
+                filter_notes.append(tr("explore.filter_excl", preview=preview))
             if self._pickup.extra_whitelist:
                 preview = "/".join(self._pickup.extra_whitelist[:3])
                 if len(self._pickup.extra_whitelist) > 3:
                     preview += "…"
-                filter_notes.append(f"补充：{preview}")
-            enabled_desc.append(f"自动拾取（{'，'.join(filter_notes)}）")
+                filter_notes.append(tr("explore.filter_extra", preview=preview))
+            enabled_desc.append(tr("explore.desc_pickup", filter_notes=tr('common.comma_sep').join(filter_notes)))
         if fishing_on:
-            bg_note = "，支持后台收线" if not adapter.capture_requires_foreground else ""
-            enabled_desc.append(f"自动提竿（咬钩自动收线 + 红线点按防断线{bg_note}）")
+            bg_note = tr("explore.desc_bg_reel") if not adapter.capture_requires_foreground else ""
+            enabled_desc.append(tr("explore.desc_fishing", bg_note=bg_note))
         if auto_eat_on:
-            enabled_desc.append("自动吃食物（饥饿值为 0 且已配置食物时按 Z）")
+            enabled_desc.append(tr("explore.desc_eat"))
         if auto_jump_on:
-            enabled_desc.append("自动跳跃（右侧黄色跳跃提示出现时自动按空格）")
+            enabled_desc.append(tr("explore.desc_jump"))
         if auto_sprint_on:
-            enabled_desc.append("自动疾跑（前台移动时识别右下角跑步图标并按 Shift）")
+            enabled_desc.append(tr("explore.desc_sprint"))
         if auto_catch_on:
-            enabled_desc.append("自动赶海（出现黄色赶海捕捉提示时自动按左键）")
+            enabled_desc.append(tr("explore.desc_catch"))
         if auto_bug_on:
-            enabled_desc.append("自动捕虫（出现黄色蝴蝶捕捉提示时自动按左键）")
+            enabled_desc.append(tr("explore.desc_bug"))
         if rhythm_on:
-            enabled_desc.append("自动节奏挑战（阿莱舞台对局中纯视觉识别动作并按节拍按键）")
+            enabled_desc.append(tr("explore.desc_rhythm"))
         if cooking_on:
-            enabled_desc.append("辅助做菜（过场按 Esc 跳过，展示与获得物品页点击安全空白处并自动归位鼠标，防误按 Esc 退界面）")
+            enabled_desc.append(tr("explore.desc_cooking"))
         if crafting_on:
-            enabled_desc.append("辅助制作（识别手工制作页后按 Esc 跳过制作动画并点击「继续制作」回到列表，不误伤其他过场）")
+            enabled_desc.append(tr("explore.desc_crafting"))
         if footprints_on:
-            enabled_desc.append("足迹手册自动领取（打开足迹手册时自动领取常驻与每日绕圈奖励）")
+            enabled_desc.append(tr("explore.desc_footprints"))
         if encyclopedia_on:
-            enabled_desc.append("万象收藏自动领取（打开万象收藏或子页时自动领取橙色礼物角标奖励）")
-        self.log(f"常驻辅助已启动：{'、'.join(enabled_desc)}。")
+            enabled_desc.append(tr("explore.desc_omnidex"))
+        if harvest_stats_on:
+            enabled_desc.append(tr("explore.desc_harvest"))
+        self.log(tr("explore.started", features=tr('common.list_sep').join(enabled_desc)))
 
         session = active_session()
         now = wall_time.monotonic()
@@ -1901,17 +1927,16 @@ class Exploration(Runtime):
         if encyclopedia_on:
             intervals["encyclopedia"] = self.ENCYCLOPEDIA_INTERVAL
             cooldowns["encyclopedia"] = self.ENCYCLOPEDIA_COOLDOWN
+        if harvest_stats_on:
+            intervals["harvest_stats"] = self.HARVEST_STATS_INTERVAL
+            cooldowns["harvest_stats"] = self.HARVEST_STATS_COOLDOWN
         schedule = PeriodicSchedule(intervals, cooldowns, now=now)
 
         advances = 0
         choice_blocks = 0
         pickups = 0
         reels = 0
-        assist_session_reels = 0
-        assist_bg_reels = 0
-        assist_fishing_timeouts = 0
-        assist_fishing_tracker = None
-        assist_account_resolver = None
+        harvest_last_passive_sig: _BubbleTextSig | None = None
         eats = 0
         jumps = 0
         sprints = 0
@@ -1954,8 +1979,7 @@ class Exploration(Runtime):
 
         def _loop() -> bool:
             nonlocal advances, choice_blocks, pickups, reels, eats, jumps, sprints, catches, bugs, rhythm_runs, cooking_clicks, crafting_clicks
-            nonlocal assist_session_reels, assist_bg_reels, assist_fishing_timeouts, assist_fishing_tracker
-            nonlocal assist_account_resolver
+            nonlocal harvest_last_passive_sig
             nonlocal footprints_claims, encyclopedia_claims
             nonlocal eat_stall_streak, eat_pending_verify, eat_started_from_zero, eat_retry_armed
             nonlocal last_eat_at, eat_confirmed_at, eat_cooldown_until, last_dialogue_seen_at
@@ -1966,7 +1990,7 @@ class Exploration(Runtime):
             nonlocal fp_reject_sig, fp_stalled_sig, enc_reject_sig, enc_stalled_sig
             while not self.stopped:
                 if not adapter.window_alive():
-                    raise GameWindowClosed("连接的游戏窗口已经关闭。")
+                    raise GameWindowClosed(tr("explore.window_closed"))
                 if adapter.minimized():
                     dialogue_burst_active = False
                     dialogue_miss_since = None
@@ -2035,6 +2059,8 @@ class Exploration(Runtime):
                     schedule.intervals["footprints"] = self.FOOTPRINTS_INTERVAL if foreground else 1.00
                 if encyclopedia_on:
                     schedule.intervals["encyclopedia"] = self.ENCYCLOPEDIA_INTERVAL if foreground else 1.00
+                if harvest_stats_on:
+                    schedule.intervals["harvest_stats"] = self.HARVEST_STATS_INTERVAL if foreground else 1.00
 
                 due = schedule.due(now, coalesce_window=self.COALESCE_WINDOW)
                 if "auto_sprint" in due and (not foreground or not has_unmodified_key_down(sprint_movement_keys)):
@@ -2078,7 +2104,7 @@ class Exploration(Runtime):
                             rhythm_runs += 1
                             # Log locally without blocking RPC so Round 1's t_listen stays exact.
                             self.log(
-                                f"检测到阿莱舞台「节奏挑战」（{b_hit.phase}），开始第 {rhythm_runs} 场自动接管。",
+                                tr("explore.rhythm_start", phase=b_hit.phase, rhythm_runs=rhythm_runs),
                                 detail=True,
                             )
                             rhythm_t0 = wall_time.monotonic()
@@ -2113,9 +2139,20 @@ class Exploration(Runtime):
                                 emit_event("rhythm_session", r_payload)
                             except Exception:
                                 pass
-                            bar_note = f"，平均小节 {result.avg_bar_sec:.2f}s" if result.avg_bar_sec > 0 else ""
+                            bar_note = (
+                                tr("explore.rhythm_bar", avg_bar_sec=result.avg_bar_sec)
+                                if result.avg_bar_sec > 0
+                                else ""
+                            )
                             self.log(
-                                f"自动节奏挑战第 {rhythm_runs} 场结束（状态：{result.outcome}，完成 {result.rounds} 轮，按键 {result.notes_played} 次{bar_note}）。"
+                                tr(
+                                    "explore.rhythm_end",
+                                    rhythm_runs=rhythm_runs,
+                                    outcome=result.outcome,
+                                    rounds=result.rounds,
+                                    notes_played=result.notes_played,
+                                    bar_note=bar_note,
+                                )
                             )
                             now_r = wall_time.monotonic()
                             dialogue_burst_active = False
@@ -2179,6 +2216,7 @@ class Exploration(Runtime):
                                 typing_acted_sig = None
                                 dialogue_burst_active = False
                                 dialogue_exit_latched = False
+                                harvest_coord.reset_dialogue_sig()
                         elif not self.stopped and adapter.window_alive():
                             dialogue_active_now = True
                             last_dialogue_seen_at = now_d
@@ -2247,7 +2285,7 @@ class Exploration(Runtime):
                                                         choice_cache.logged_kw = matched_kw
                                                         choice_blocks += 1
                                                         self.log(
-                                                            f"检测到友邻/受保护对话选项（命中「{matched_kw}」），已暂停自动选择等待手动操作。",
+                                                            tr("explore.protected_choice", matched_kw=matched_kw),
                                                             detail=True,
                                                         )
                                             else:
@@ -2279,13 +2317,20 @@ class Exploration(Runtime):
                                     and not self._bubble_text_changed(last_teardrop_sig, sig)
                                 )
                                 if not is_same_teardrop:
+                                    harvest_coord.observe_dialogue(
+                                        self,
+                                        frame,
+                                        now_d,
+                                        dialogue_sig=sig,
+                                        sig_changed=True,
+                                    )
                                     if not is_fg and not bg_use_click_fallback and binding.kind == "key":
                                         if bg_key_last_sig is not None and not self._bubble_text_changed(bg_key_last_sig, sig):
                                             bg_key_stall_count += 1
                                             if bg_key_stall_count >= 2:
                                                 bg_use_click_fallback = True
                                                 self.log(
-                                                    "后台键盘消息连续 2 次未被游戏响应，已临时切换为短暂借用鼠标的后台点击推进。",
+                                                    tr("explore.bg_key_fallback"),
                                                     detail=True,
                                                 )
                                         else:
@@ -2334,7 +2379,7 @@ class Exploration(Runtime):
                                 advances += 1
                                 if advances == 1 or advances % 25 == 0:
                                     self.log(
-                                        f"自动对话已触发 {advances} 次（最近状态：{hit.kind} / {hit.template}）。",
+                                        tr("explore.dialogue_count", advances=advances, kind=hit.kind, template=hit.template),
                                         detail=True,
                                     )
                     schedule.intervals["dialogue"] = self._dialogue_poll_interval(
@@ -2362,7 +2407,7 @@ class Exploration(Runtime):
                             if sprint_acted:
                                 sprints += 1
                                 if sprints == 1 or sprints % 20 == 0:
-                                    self.log(f"自动疾跑已触发 {sprints} 次。", detail=True)
+                                    self.log(tr("explore.sprint_count", sprints=sprints), detail=True)
                     schedule.checked("auto_sprint", wall_time.monotonic(), acted=sprint_acted)
 
                 # Priority: check zero-stamina auto-eat on its own 0.80s cadence OR lazily
@@ -2482,15 +2527,15 @@ class Exploration(Runtime):
                                         )
                                         frame_cache.set_eat_blocked(True)
                                         if fast_retry:
-                                            self.log("自动吃食物：检测到「当前状态无法打开界面」，已补按一次 Z。", detail=True)
+                                            self.log(tr("explore.eat_ui_blocked"), detail=True)
                                         elif eats == 1 or eats % 10 == 0 or food_st.low_stamina_toast:
                                             trigger_reason = (
-                                                "检测到力气不足提示"
+                                                tr("explore.eat_reason_stamina")
                                                 if food_st.low_stamina_toast and not food_st.hunger_zero
-                                                else "饥饿值为 0"
+                                                else tr("explore.eat_reason_hunger")
                                             )
                                             self.log(
-                                                f"自动吃食物已触发 {eats} 次（{trigger_reason}，已按 Z）。",
+                                                tr("explore.eat_count", eats=eats, trigger_reason=trigger_reason),
                                                 detail=True,
                                             )
                                 elif eat_stall_streak < self.AUTO_EAT_BACKOFF_STREAK and in_eat_anim:
@@ -2523,10 +2568,10 @@ class Exploration(Runtime):
                         if bite is not None:
                             fishing_acted = True
                             reels += 1
-                            assist_session_reels += 1
                             result = self._run_auto_reel(adapter, self._fishing_vision)
-                            if result.used_background:
-                                assist_bg_reels += 1
+                            harvest_coord.record_assist_fishing_reel(
+                                used_background=bool(result.used_background),
+                            )
                             caught_name = None
                             catch_rarity = None
                             caught_radiant = False
@@ -2560,75 +2605,74 @@ class Exploration(Runtime):
                                     caught_radiant = catch_info.is_radiant
                                 except Exception:
                                     caught_name = None
-                                from maapetit.agent.fishing_stats import (
-                                    FishingSessionTracker,
-                                    ResidentAccountResolver,
-                                    detect_account_key,
-                                )
-
-                                if assist_account_resolver is None:
-                                    assist_account_resolver = ResidentAccountResolver()
                                 uid_probe_frame = (
                                     result.catch_toast_frames[0]
                                     if result.catch_toast_frames
                                     else (result.dialogue_frame if result.dialogue_frame is not None else frame)
                                 )
-                                raw_account_key = detect_account_key(self, frame=uid_probe_frame)
-                                detected_account_key = assist_account_resolver.resolve(raw_account_key)
-                                if assist_fishing_tracker is not None and detected_account_key is not None:
-                                    current_key = assist_fishing_tracker.account_key or "default"
-                                    if current_key == "default":
-                                        if assist_fishing_tracker.bind_account_key(detected_account_key):
-                                            current_key = detected_account_key
-                                    if current_key != detected_account_key:
-                                        prev_casts = max(0, assist_session_reels - 1)
-                                        prev_bg_reels = max(0, assist_bg_reels - (1 if result.used_background else 0))
-                                        stop_reason = "识别到账号" if current_key == "default" else "切换账号"
-                                        assist_fishing_tracker.finish(
-                                            status="completed",
-                                            stop_reason=stop_reason,
-                                            casts=prev_casts,
-                                            timeouts=assist_fishing_timeouts,
-                                            meta={"background_reels": prev_bg_reels},
-                                        )
-                                        if current_key != "default":
-                                            self.log("检测到游戏账号切换，已自动拆分常驻渔获统计场次。", detail=True)
-                                        assist_fishing_tracker = None
-                                        assist_session_reels = 1
-                                        assist_fishing_timeouts = 0
-                                        assist_bg_reels = 1 if result.used_background else 0
-                                if assist_fishing_tracker is None:
-                                    assist_fishing_tracker = FishingSessionTracker(
-                                        "assist",
-                                        record_harvest=True,
-                                        account_key=detected_account_key or "default",
-                                    )
-                                assist_fishing_tracker.record_catch(
-                                    caught_name,
+                                harvest_coord.record_assist_fishing_catch(
+                                    self,
+                                    probe_frame=uid_probe_frame,
+                                    caught_name=caught_name,
                                     rarity=catch_rarity,
                                     is_radiant=caught_radiant,
                                     is_new=(result.outcome == "new_catch"),
-                                    red_pauses=result.red_events,
-                                    casts=assist_session_reels,
-                                    timeouts=assist_fishing_timeouts,
-                                    meta={"background_reels": assist_bg_reels},
+                                    red_events=result.red_events,
+                                    used_background=bool(result.used_background),
+                                    now=wall_time.monotonic(),
                                 )
                             elif result.outcome in ("timeout", "focus_lost"):
-                                assist_fishing_timeouts += 1
-                                if assist_fishing_tracker is not None:
-                                    assist_fishing_tracker.sync(
-                                        casts=assist_session_reels,
-                                        timeouts=assist_fishing_timeouts,
-                                        meta={"background_reels": assist_bg_reels},
-                                    )
-                            radiant_tag = "【焕彩】" if caught_radiant else ""
-                            name_tag = f"{caught_name}{radiant_tag}，" if caught_name else (f"{radiant_tag}，" if radiant_tag else "")
-                            bg_tag = "，后台收线" if result.used_background else ""
+                                harvest_coord.record_assist_fishing_timeout()
+                            radiant_tag = tr("explore.tag_radiant") if caught_radiant else ""
+                            if caught_name:
+                                name_tag = tr("explore.tag_name_radiant", caught_name=caught_name, radiant_tag=radiant_tag)
+                            elif radiant_tag:
+                                name_tag = tr("explore.tag_radiant_only", radiant_tag=radiant_tag)
+                            else:
+                                name_tag = ""
+                            bg_tag = tr("explore.tag_bg") if result.used_background else ""
                             self.log(
-                                f"自动提竿第 {reels} 次完成（{name_tag}状态：{result.outcome}，红线控线 {result.red_events} 次{bg_tag}）。",
+                                tr(
+                                    "explore.reel_count",
+                                    reels=reels,
+                                    name_tag=name_tag,
+                                    outcome=result.outcome,
+                                    red_events=result.red_events,
+                                    bg_tag=bg_tag,
+                                ),
                                 detail=True,
                             )
                     schedule.checked("fishing", wall_time.monotonic(), acted=fishing_acted)
+
+                if "harvest_stats" in due and harvest_coord.watcher is not None:
+                    harvest_acted = False
+                    if frame is not None and not self.stopped:
+                        now_h = wall_time.monotonic()
+                        harvest_acted = harvest_coord.observe_toast(self, frame, now_h)
+                        if not dialogue_on and self._detector.ready and _get_tab_visible() is not True:
+                            try:
+                                d_hit = self._detector.detect(frame, include_waiting=False)
+                                if d_hit is not None and d_hit.kind == "teardrop":
+                                    d_sig = self._bubble_text_sig(frame, self.capture_vertical_scale)
+                                    sig_changed = (
+                                        harvest_last_passive_sig is None
+                                        or self._bubble_text_changed(harvest_last_passive_sig, d_sig)
+                                    )
+                                    if sig_changed:
+                                        harvest_coord.observe_dialogue(
+                                            self,
+                                            frame,
+                                            now_h,
+                                            dialogue_sig=d_sig,
+                                            sig_changed=True,
+                                        )
+                                        harvest_last_passive_sig = d_sig
+                                elif d_hit is None:
+                                    harvest_last_passive_sig = None
+                                    harvest_coord.reset_dialogue_sig()
+                            except Exception:
+                                pass
+                    schedule.checked("harvest_stats", wall_time.monotonic(), acted=harvest_acted)
 
                 if "pickup" in due:
                     pickup_acted = False
@@ -2647,7 +2691,7 @@ class Exploration(Runtime):
                                     pickups += 1
                                     if pickups == 1 or pickups % 20 == 0:
                                         self.log(
-                                            f"自动拾取已触发 {pickups} 次（{p_hit.label} / {p_hit.kind}）。",
+                                            tr("explore.pickup_count", pickups=pickups, label=p_hit.label, kind=p_hit.kind),
                                             detail=True,
                                         )
                     schedule.checked("pickup", wall_time.monotonic(), acted=pickup_acted)
@@ -2666,7 +2710,7 @@ class Exploration(Runtime):
                                 jumps += 1
                                 if jumps == 1 or jumps % 20 == 0:
                                     self.log(
-                                        f"自动跳跃已触发 {jumps} 次（检测到右侧黄色跳跃提示）。",
+                                        tr("explore.jump_count", jumps=jumps),
                                         detail=True,
                                     )
                     schedule.checked("auto_jump", wall_time.monotonic(), acted=jump_acted)
@@ -2700,7 +2744,7 @@ class Exploration(Runtime):
                                 catches += 1
                                 if catches == 1 or catches % 15 == 0:
                                     self.log(
-                                        f"自动赶海已触发 {catches} 次（提示={c_hit.icon_score:.2f}）。",
+                                        tr("explore.catch_count", catches=catches, icon_score=c_hit.icon_score),
                                         detail=True,
                                     )
                     schedule.checked("auto_catch", wall_time.monotonic(), acted=catch_acted)
@@ -2725,7 +2769,7 @@ class Exploration(Runtime):
                                 bugs += 1
                                 if bugs == 1 or bugs % 15 == 0:
                                     self.log(
-                                        f"自动捕虫已触发 {bugs} 次（提示={b_hit.icon_score:.2f}）。",
+                                        tr("explore.bug_count", bugs=bugs, icon_score=b_hit.icon_score),
                                         detail=True,
                                     )
                     schedule.checked("auto_bug", wall_time.monotonic(), acted=bug_acted)
@@ -2761,13 +2805,19 @@ class Exploration(Runtime):
                                 schedule.cooldowns["cooking"] = decision.cooldown
                                 if cooking_clicks == 1 or cooking_clicks % 10 == 0:
                                     stage_labels = {
-                                        "skip": "按 Esc 跳过烹饪过场",
-                                        "stage2": "点击安全空白处加速第二阶段结算展示",
-                                        "reward": "点击安全空白处关闭获得物品页",
+                                        "skip": tr("explore.stage_cook_skip"),
+                                        "stage2": tr("explore.stage_cook_settle"),
+                                        "reward": tr("explore.stage_cook_reward"),
                                     }
                                     stage = stage_labels.get(decision.kind, decision.kind)
                                     self.log(
-                                        f"辅助做菜已触发 {cooking_clicks} 次（最近状态：{stage}，score={decision.primary_score:.2f}/{decision.secondary_score:.2f}）。",
+                                        tr(
+                                            "explore.cook_count",
+                                            cooking_clicks=cooking_clicks,
+                                            stage=stage,
+                                            primary_score=decision.primary_score,
+                                            secondary_score=decision.secondary_score,
+                                        ),
                                         detail=True,
                                     )
                     schedule.checked("cooking", wall_time.monotonic(), acted=cook_acted)
@@ -2805,12 +2855,18 @@ class Exploration(Runtime):
                                 schedule.cooldowns["crafting"] = decision.cooldown
                                 if crafting_clicks == 1 or crafting_clicks % 10 == 0:
                                     stage_labels = {
-                                        "skip": "按 Esc 跳过制作动画",
-                                        "continue": "点击「继续制作」返回图桌列表",
+                                        "skip": tr("explore.stage_craft_skip"),
+                                        "continue": tr("explore.stage_craft_continue"),
                                     }
                                     stage = stage_labels.get(decision.kind, decision.kind)
                                     self.log(
-                                        f"辅助制作已触发 {crafting_clicks} 次（最近状态：{stage}，score={decision.primary_score:.2f}/{decision.secondary_score:.2f}）。",
+                                        tr(
+                                            "explore.craft_count",
+                                            crafting_clicks=crafting_clicks,
+                                            stage=stage,
+                                            primary_score=decision.primary_score,
+                                            secondary_score=decision.secondary_score,
+                                        ),
                                         detail=True,
                                     )
                     schedule.checked("crafting", wall_time.monotonic(), acted=craft_acted)
@@ -2905,12 +2961,17 @@ class Exploration(Runtime):
                                     fp_stalled_sig = None
                                     footprints_claims += total_fp
                                     detail_part = (
-                                        f"（常驻 {perm_got} 项，每日绕圈 {daily_got} 次）"
+                                        tr("explore.fp_detail", perm_got=perm_got, daily_got=daily_got)
                                         if daily_got > 0
                                         else ""
                                     )
                                     self.log(
-                                        f"常驻足迹手册自动领取完成：本次领取 {total_fp} 项{detail_part}（累计 {footprints_claims} 项）。",
+                                        tr(
+                                            "explore.fp_claimed",
+                                            total_fp=total_fp,
+                                            detail_part=detail_part,
+                                            footprints_claims=footprints_claims,
+                                        ),
                                         detail=True,
                                     )
                                 else:
@@ -3037,7 +3098,7 @@ class Exploration(Runtime):
                                     enc_stalled_sig = None
                                     encyclopedia_claims += got
                                     self.log(
-                                        f"常驻万象收藏自动领取完成：本次领取 {got} 项收藏奖励（累计 {encyclopedia_claims} 项）。",
+                                        tr("explore.omnidex_claimed", got=got, encyclopedia_claims=encyclopedia_claims),
                                         detail=True,
                                     )
                                 else:
@@ -3059,21 +3120,12 @@ class Exploration(Runtime):
                     return _loop()
             return _loop()
         except GameWindowClosed:
-            self.log("游戏窗口已关闭，自动对话已暂停等待重连。")
+            self.log(tr("explore.window_closed_pause"))
             return True
         except TaskStopped:
             return True
         finally:
-            if assist_fishing_tracker is not None:
-                try:
-                    assist_fishing_tracker.finish(
-                        status="completed",
-                        casts=assist_session_reels,
-                        timeouts=assist_fishing_timeouts,
-                        meta={"background_reels": assist_bg_reels},
-                    )
-                except Exception:
-                    pass
+            harvest_coord.finish_all()
             try:
                 from maapetit.agent.telemetry import emit_event, record_task_metrics
 
@@ -3087,6 +3139,8 @@ class Exploration(Runtime):
                     "jumps": jumps,
                     "catches": catches,
                     "bugs": bugs,
+                    "shore_catches": harvest_coord.shore_catches,
+                    "insect_catches": harvest_coord.insect_catches,
                     "cooking_clicks": cooking_clicks,
                     "crafting_clicks": crafting_clicks,
                     "rhythm_runs": rhythm_runs,

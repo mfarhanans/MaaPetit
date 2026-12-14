@@ -12,6 +12,7 @@ import type {
 import { normalizePretaskConfigs } from '@/types/interface';
 import { loggers } from '@/utils/logger';
 import { parseJsonc } from '@/utils/jsonc';
+import i18n from '@/i18n';
 import { isTauri } from '@/utils/paths';
 import { setBackendPort } from '@/utils/backendApi';
 
@@ -90,7 +91,7 @@ async function loadInterfaceFromLocal(interfacePath: string): Promise<ProjectInt
   const pi = parseJsonc<ProjectInterface>(content, interfacePath);
 
   if (pi.interface_version !== 2) {
-    throw new Error(`不支持的 interface 版本: ${pi.interface_version}，仅支持 version 2`);
+    throw new Error(i18n.t('errors.unsupportedInterfaceVersion', { version: pi.interface_version }));
   }
 
   pi.task ??= [];
@@ -152,7 +153,7 @@ async function loadInterfaceFromHttp(path: string): Promise<ProjectInterface> {
   const pi = parseJsonc<ProjectInterface>(content, path);
 
   if (pi.interface_version !== 2) {
-    throw new Error(`不支持的 interface 版本: ${pi.interface_version}，仅支持 version 2`);
+    throw new Error(i18n.t('errors.unsupportedInterfaceVersion', { version: pi.interface_version }));
   }
 
   pi.task ??= [];
@@ -571,5 +572,5 @@ export async function autoLoadInterface(): Promise<LoadResult> {
     return { interface: pi, translations, basePath: relativeBasePath, dataPath: relativeBasePath };
   }
 
-  throw new Error('未找到 interface.json 文件，请确保程序同目录下存在 interface.json');
+  throw new Error(i18n.t('errors.interfaceJsonNotFound'));
 }

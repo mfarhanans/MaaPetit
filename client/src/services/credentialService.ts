@@ -7,6 +7,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import { consumeSelfSave, markSelfSave } from '@/services/configService';
+import i18n from '@/i18n';
 import { isTauri } from '@/utils/paths';
 
 /** 与 Rust `CredentialKind` 的反序列化别名保持一致 */
@@ -27,7 +28,7 @@ export interface CredentialStatus {
 
 function requireDesktop(): void {
   if (!isTauri()) {
-    throw new Error('安全凭据存储仅支持桌面端，当前 Web 界面不可用');
+    throw new Error(i18n.t('errors.secureStorageDesktopOnly'));
   }
 }
 

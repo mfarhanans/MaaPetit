@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .keywords import DAILY_MISSION_TITLES_GUESS, kw_in
+
 
 @dataclass(frozen=True)
 class ModuleResult:
@@ -62,22 +64,22 @@ NPC_GIFT_PREFERENCES: dict[str, dict[str, tuple[str, ...]]] = {
     "萨飞里": {"like": ("藤草", "棕色", "手套"), "dislike": ("浴缸",)},
 }
 
-# Official phone app labels (BMobilePhoneCfg slot 397 + BOpenStateCfg slot 525)
+# Official phone app labels (BMobilePhoneCfg slot 397 + BOpenStateCfg slot 525); English labels seen on the English client
 PHONE_APPS: dict[str, tuple[str, ...]] = {
-    "lemi_footprints": ("络米足迹", "每日足迹"),
-    "activity_center": ("活动中心", "活动"),
-    "little_corner": ("小街角",),
-    "star_express": ("星订单",),
-    "curio_shop": ("奇物商城", "商城"),
+    "lemi_footprints": ("络米足迹", "每日足迹", "Footprints"),
+    "activity_center": ("活动中心", "活动", "Event Center"),
+    "little_corner": ("小街角", "小栖地", "MiniCorner"),
+    "star_express": ("星订单", "StarDash"),
+    "curio_shop": ("奇物商城", "商城", "Emporium"),
     "curio_gacha": ("奇物礼盒",),
-    "map": ("地图",),
-    "stellar_bay": ("星湾",),
-    "friend_social": ("友呼",),
-    "memo": ("备忘录",),
-    "camera": ("相机",),
-    "photo_album": ("相册",),
-    "planet_build": ("星球建设",),
-    "appearance": ("穿搭盒子",),
+    "map": ("地图", "Map"),
+    "stellar_bay": ("星湾", "Starcove"),
+    "friend_social": ("友呼", "Yoohoo"),
+    "memo": ("备忘录", "Memo"),
+    "camera": ("相机", "Camera"),
+    "photo_album": ("相册", "Album"),
+    "planet_build": ("星球建设", "Planetmaker"),
+    "appearance": ("穿搭盒子", "My Look"),
     "diy_handbook": ("创想卡集",),
     "codex": ("拾光收藏",),
     "homi_decor": ("米友家装",),
@@ -178,18 +180,28 @@ DAILY_MISSION_ROUTES: dict[str, str] = {
 }
 
 
+def _title_candidates(title: str) -> tuple[str, ...]:
+    """The title itself, then the Chinese mission name an English cue stands for (UNVERIFIED cues)."""
+    for cue, canonical in DAILY_MISSION_TITLES_GUESS.items():
+        if kw_in(cue, title):
+            return (title, canonical)
+    return (title,)
+
+
 def classify_daily_mission(title: str) -> str | None:
     """Return automation tier ('A'/'B'/'C'/'D') if title matches a known daily mission."""
-    for tier, names in DAILY_MISSION_TIERS.items():
-        for name in names:
-            if name in title:
-                return tier
+    for candidate in _title_candidates(title):
+        for tier, names in DAILY_MISSION_TIERS.items():
+            for name in names:
+                if name in candidate:
+                    return tier
     return None
 
 
 def route_for_daily_mission(title: str) -> str | None:
     """Return target MaaPetit handler key for an automatable rotating daily mission."""
-    for name, route in DAILY_MISSION_ROUTES.items():
-        if name in title:
-            return route
+    for candidate in _title_candidates(title):
+        for name, route in DAILY_MISSION_ROUTES.items():
+            if name in candidate:
+                return route
     return None

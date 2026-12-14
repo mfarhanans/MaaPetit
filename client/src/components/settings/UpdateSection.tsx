@@ -550,7 +550,7 @@ export function UpdateSection() {
               </div>
               {downloadStatus === 'completed' && updateInfo?.versionName && (
                 <span className="mp-pill mp-pill-accent font-mono">
-                  更新已就绪 {updateInfo.versionName}
+                  {t('settings.updateReady', { version: updateInfo.versionName })}
                 </span>
               )}
               {downloadStatus === 'downloading' && (
@@ -620,7 +620,7 @@ export function UpdateSection() {
                   <span>{t('mirrorChyan.channel')}</span>
                   <HelpTip
                     alwaysVisible
-                    content="正式版注重稳定；公测版可提前体验新图鉴、新算法与实验性修复"
+                    content={t('settings.channelHelp')}
                   />
                 </div>
               </div>
@@ -875,7 +875,7 @@ export function UpdateSection() {
                       <button
                         type="button"
                         onClick={() => setShowCdk(!showCdk)}
-                        aria-label={showCdk ? '隐藏' : '显示'}
+                        aria-label={showCdk ? t('settings.secretHide') : t('settings.secretShow')}
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-secondary"
                       >
                         {showCdk ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -958,7 +958,7 @@ export function UpdateSection() {
                     <button
                       type="button"
                       onClick={() => setShowGithubPat(!showGithubPat)}
-                      aria-label={showGithubPat ? '隐藏' : '显示'}
+                      aria-label={showGithubPat ? t('settings.secretHide') : t('settings.secretShow')}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-secondary"
                     >
                       {showGithubPat ? (

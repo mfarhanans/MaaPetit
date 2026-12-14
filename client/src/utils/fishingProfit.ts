@@ -12,6 +12,7 @@
  * - 焕彩个体：默认「保留不计变现」，可选按 3 星价直卖（均不入锅）。
  */
 
+import i18n from '@/i18n';
 import { getFishRarity, normalizeFishLookupName, type FishRarity } from './fishRarity';
 import { MATERIAL_PRICES, type MaterialPriceEntry } from './materialPrices';
 
@@ -41,15 +42,48 @@ export const DEFAULT_STAR_WEIGHTS: Readonly<StarWeights> = {
   star3: 5,
 };
 
+// Labels are getters so they follow the active UI language at render time.
 export const STAR_WEIGHT_PRESETS: readonly {
   id: string;
   label: string;
   weights: Readonly<StarWeights>;
 }[] = [
-  { id: 'default', label: '默认 65/30/5', weights: { star1: 65, star2: 30, star3: 5 } },
-  { id: 'floor', label: '1星保底 100/0/0', weights: { star1: 100, star2: 0, star3: 0 } },
-  { id: 'balanced', label: '偏高星 50/35/15', weights: { star1: 50, star2: 35, star3: 15 } },
+  {
+    id: 'default',
+    get label() {
+      return i18n.t('profitCard.preset.default');
+    },
+    weights: { star1: 65, star2: 30, star3: 5 },
+  },
+  {
+    id: 'floor',
+    get label() {
+      return i18n.t('profitCard.preset.floor');
+    },
+    weights: { star1: 100, star2: 0, star3: 0 },
+  },
+  {
+    id: 'balanced',
+    get label() {
+      return i18n.t('profitCard.preset.balanced');
+    },
+    weights: { star1: 50, star2: 35, star3: 15 },
+  },
 ];
+
+function soupTier(id: Exclude<SoupProficiencyTier, 'custom'>, multiplier: number, bonusText: string) {
+  return {
+    id,
+    get label() {
+      return i18n.t(`profitCard.tier.${id}.label`);
+    },
+    get shortLabel() {
+      return i18n.t(`profitCard.tier.${id}.short`);
+    },
+    multiplier,
+    bonusText,
+  };
+}
 
 export const SOUP_PROFICIENCY_TIERS: readonly {
   id: Exclude<SoupProficiencyTier, 'custom'>;
@@ -58,10 +92,10 @@ export const SOUP_PROFICIENCY_TIERS: readonly {
   multiplier: number;
   bonusText: string;
 }[] = [
-  { id: 'beginner', label: '入门（1级）', shortLabel: '入门', multiplier: 1.0, bonusText: '+0%' },
-  { id: 'proficient', label: '掌握（2级）', shortLabel: '掌握', multiplier: 1.1, bonusText: '+10%' },
-  { id: 'skilled', label: '熟练（3级）', shortLabel: '熟练', multiplier: 1.15, bonusText: '+15%' },
-  { id: 'perfect', label: '完美（满级）', shortLabel: '完美', multiplier: 1.2, bonusText: '+20%' },
+  soupTier('beginner', 1.0, '+0%'),
+  soupTier('proficient', 1.1, '+10%'),
+  soupTier('skilled', 1.15, '+15%'),
+  soupTier('perfect', 1.2, '+20%'),
 ];
 
 export const DEFAULT_FISHING_PROFIT_SETTINGS: Readonly<FishingProfitSettings> = {
@@ -179,10 +213,13 @@ export function getEffectiveSoupMultiplier(settings: FishingProfitSettings): num
 export function getSoupTierDisplayLabel(settings: FishingProfitSettings): string {
   const mult = getEffectiveSoupMultiplier(settings);
   if (settings.soupTier === 'custom') {
-    return `自定义 ×${mult.toFixed(2)}`;
+    return i18n.t('profitCard.tierCustomDisplay', { mult: mult.toFixed(2) });
   }
   const tier = SOUP_PROFICIENCY_TIERS.find((item) => item.id === settings.soupTier);
-  return `${tier?.shortLabel ?? '完美'} ×${mult.toFixed(2)}`;
+  return i18n.t('profitCard.tierDisplay', {
+    label: tier?.shortLabel ?? i18n.t('profitCard.tier.perfect.short'),
+    mult: mult.toFixed(2),
+  });
 }
 
 export function lookupFishPriceInfo(name: string, recordedRarity?: string | null): FishPriceInfo | null {

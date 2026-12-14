@@ -16,6 +16,7 @@ import time as wall_time
 import cv2
 import numpy as np
 
+from maapetit.agent.i18n import tr
 from maapetit.agent.img_types import Frame, MaskBool
 from maapetit.agent.daily.runtime import RESOURCE, Runtime
 from maapetit.agent.game_keys import Binding
@@ -250,18 +251,18 @@ def start_map_tracking(
             if _is_already_tracking_on_hud(runtime, cur, target_name):
                 return True
             if not open_map(runtime):
-                runtime.log("未能打开地图界面，无法启动自动寻路。")
+                runtime.log(tr("beacon.map_open_failed"))
                 return False
     else:
         initial = runtime.capture()
         if _is_already_tracking_on_hud(runtime, initial, target_name):
             return True
         if not open_map(runtime):
-            runtime.log("未能打开地图界面，无法启动自动寻路。")
+            runtime.log(tr("beacon.map_open_failed"))
             return False
 
     if not _select_map_target(runtime, target_name, category=category):
-        runtime.log(f"未在地图「{category}」列表中找到「{target_name}」。")
+        runtime.log(tr("beacon.target_not_found", category=category, target_name=target_name))
         _close_map_safe(runtime)
         return False
 
@@ -704,7 +705,7 @@ class BeaconNavigator:
         on top of its own corrections.
         """
         if self._beacon_tpl is None:
-            self.runtime.log("缺少寻路信标模板（nav/beacon_bullseye.png），无法执行自动寻路。")
+            self.runtime.log(tr("beacon.no_beacon_template"))
             return False
 
         self.runtime._foreground_guard(require_foreground=True)
@@ -961,16 +962,16 @@ def travel_to_bazaar(runtime: Runtime, *, timeout_s: float = 70.0) -> bool:
     """Navigate to 艾莎莎尼 via Map beacon tracking, talk to her, and teleport to 星空街市."""
     frame = runtime.capture()
     if is_in_bazaar(runtime, frame):
-        runtime.log("当前已在星空街市，无需重复传送。")
+        runtime.log(tr("beacon.already_in_bazaar"))
         return True
 
-    runtime.log("开始自动寻路前往星空街市（地图追踪 → 艾莎莎尼 → 对话传送）……")
+    runtime.log(tr("beacon.bazaar_start"))
     if not start_map_tracking(runtime, "艾莎莎尼", category="友邻"):
         return False
 
     nav = BeaconNavigator(runtime)
     if not nav.navigate_to("艾莎莎尼", timeout_s=timeout_s):
-        runtime.log("自动寻路未能靠近艾莎莎尼，请检查是否被复杂地形阻挡。")
+        runtime.log(tr("beacon.not_near_npc"))
         return False
 
     # Interact with 艾莎莎尼 and choose option 1 ("去星空街市，逛街！"), then advance dialogue to depart.
@@ -981,7 +982,7 @@ def travel_to_bazaar(runtime: Runtime, *, timeout_s: float = 70.0) -> bool:
             return False
         frame = runtime.capture()
         if is_in_bazaar(runtime, frame):
-            runtime.log("已到达星空街市。")
+            runtime.log(tr("beacon.bazaar_arrived"))
             return True
 
         # Look for the top bazaar teleport option first.
@@ -1006,7 +1007,7 @@ def travel_to_bazaar(runtime: Runtime, *, timeout_s: float = 70.0) -> bool:
         if selected_bazaar:
             # Waiting for teleport cutscene / loading screen to finish.
             if runtime.wait_for_text("街市导览", roi=BAZAAR_HUD_ROI, timeout=22.0) is not None:
-                runtime.log("已成功传送到达星空街市。")
+                runtime.log(tr("beacon.bazaar_teleported"))
                 return True
             break
 
@@ -1018,7 +1019,7 @@ def travel_to_bazaar(runtime: Runtime, *, timeout_s: float = 70.0) -> bool:
 
     arrived = is_in_bazaar(runtime, runtime.capture())
     if arrived:
-        runtime.log("已成功传送到达星空街市。")
+        runtime.log(tr("beacon.bazaar_teleported"))
     else:
-        runtime.log("与艾莎莎尼对话后未检测到到达星空街市，请检查画面状态。")
+        runtime.log(tr("beacon.bazaar_not_reached"))
     return arrived

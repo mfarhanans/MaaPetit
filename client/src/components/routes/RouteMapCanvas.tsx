@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import i18n from '@/i18n';
 import { actionMeta, type RoutePoint } from '@/services/routeDocument';
 
 export interface MapInfo { id: string; title: string; width: number; height: number; image: string }
@@ -161,7 +162,7 @@ export const RouteMapCanvas = forwardRef<MapCanvasHandle, {
         context.font = '600 11px system-ui, sans-serif';
         context.textAlign = 'left';
         context.textBaseline = 'middle';
-        context.fillText('起点', px+11, py);
+        context.fillText(i18n.t('routeEditor.startMark'), px+11, py);
       }
     });
     if (pose) {

@@ -386,7 +386,7 @@ export function CropWorkbenchModal({
             </div>
             <div className="mp-page-header-right">
               <HandbookProgressPill
-                label="果实图鉴"
+                label={t('cropWorkbench.fruitDex')}
                 current={ownedFruits.size}
                 total={totalFruitsCount}
               />
@@ -562,7 +562,7 @@ export function CropWorkbenchModal({
                             </div>
                             <div className="mp-dex-card-meta">
                               <span className="font-semibold text-text-primary">
-                                {crop.basePrice} {isZh ? '碎钱' : ''}
+                                {crop.basePrice} {t('cropWorkbench.coinUnit')}
                               </span>
                             </div>
                           </div>
@@ -1029,14 +1029,14 @@ export function CropWorkbenchModal({
                               ]
                             : formationId === 'king'
                               ? [
-                                  '丰硕', '奇异', '留空',
-                                  '待冲', '待冲', '留空',
-                                  '丰硕', '奇异', '留空',
+                                  'giant', 'alien', 'empty',
+                                  'pending', 'pending', 'empty',
+                                  'giant', 'alien', 'empty',
                                 ]
                               : [
                                   'C', 'C', 'C',
-                                  'C', '王', '丰',
-                                  'C', '奇', 'C',
+                                  'C', 'king', 'giantShort',
+                                  'C', 'alienShort', 'C',
                                 ];
 
                       return (
@@ -1044,9 +1044,9 @@ export function CropWorkbenchModal({
                           <div className="mx-auto grid max-w-[230px] grid-cols-3 gap-1.5">
                             {cells.map((label, i) => {
                               const isColor = label === 'C';
-                              const isKing = label === '王' || label === '待冲' || label === 'A*';
-                              const isAlt = label === 'B' || label === '奇异' || label === '奇';
-                              const isEmpty = label === '留空';
+                              const isKing = label === 'king' || label === 'pending' || label === 'A*';
+                              const isAlt = label === 'B' || label === 'alien' || label === 'alienShort';
+                              const isEmpty = label === 'empty';
                               return (
                                 <div
                                   key={i}
@@ -1074,7 +1074,7 @@ export function CropWorkbenchModal({
                                       ? selectedCrop.name.slice(0, 2)
                                       : label === 'B'
                                         ? t('cropWorkbench.otherCropShort')
-                                        : label}
+                                        : t(`cropWorkbench.cell.${label}`)}
                                 </div>
                               );
                             })}
